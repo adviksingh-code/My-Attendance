@@ -303,3 +303,9 @@ th,td{vertical-align:middle}
 
 /* chart labels stay readable where they cross a line */
 .bento .card>svg text{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+/* Watermark (logo only, no text) */
+body::after{
+  content:'';position:fixed;inset:0;z-index:45;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='-40 -40 144 144'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='32' cy='32' r='25'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg transform='rotate(-20 32 32)' opacity='.16' fill='%23ea580c' stroke='%23ea580c'%3E%3Ccircle cx='32' cy='32' r='25.5' fill='none' stroke-width='2'/%3E%3Cg clip-path='url(%23c)' stroke='none'%3E%3Cpolygon points='17,47 35.7,-41 47,-37.8'/%3E%3Cpolygon points='17,47 73.6,-22.9 82.3,-15'/%3E%3Cpolygon points='17,47 99.2,10.4 103.3,21.4'/%3E%3Cpolygon points='17,47 106.9,51.7 105.5,63.4'/%3E%3C/g%3E%3Cpolyline points='13,43 23,37 30,40 41,25 51,19' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") center/240px 240px repeat;
+}
+@media print{body::after{display:none}}
