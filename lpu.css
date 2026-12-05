@@ -344,3 +344,4 @@ body::after{
   .topbar nav button{min-height:33px;padding:.3rem .8rem;font-size:.84rem}
   .tb-user .btn.ghost{min-height:32px}
 }
+.req { color: #d64545; font-weight: 700; }
