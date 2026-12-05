@@ -57,6 +57,7 @@ let coreDirty = false, fullRecs = false, syncTimer = null;
 // explain why the server cannot be reached, so the problem is easy to find
 const why = (e, tail) => {
   const m = String(e && e.message);
+  if (/console\.firebase\.google/.test(BASE)) return 'Offline: the server-url is the Firebase console link. Paste the database URL (ends with firebasedatabase.app) instead';
   return 'Offline: ' + (/HTTP 40[13]/.test(m) ? 'Firebase rules block access, publish the rules again' : /HTTP 404/.test(m) ? 'database link not found, check the link' : 'cannot reach the server (check internet, and open the site from its GitHub Pages link)') + '. ' + tail;
 };
 const syncNote = t => { const e = $('#saveSync'); if (e) e.textContent = ' ' + t; };
@@ -123,8 +124,8 @@ let user = null;
 let tab = 'dash';
 let f = { q: '', prog: '', course: '', sem: '', risk: '' };
 let sort = { k: 'pct', d: 1 };
-document.documentElement.dataset.skin = 'navy';
-try { document.documentElement.dataset.theme = localStorage.getItem('abp_hn_theme') || 'light'; const k = localStorage.getItem('abp_hn_skin'); if (['navy', 'campus', 'emerald', 'violet', 'ocean', 'rose', 'graphite'].includes(k)) document.documentElement.dataset.skin = k; } catch (e) { }
+document.documentElement.dataset.skin = 'lpu';
+try { document.documentElement.dataset.theme = localStorage.getItem('abp_hn_theme') || 'light'; const k = localStorage.getItem('abp_hn_skin'); if (['lpu', 'navy', 'campus', 'emerald', 'violet', 'ocean', 'rose', 'graphite'].includes(k)) document.documentElement.dataset.skin = k; } catch (e) { }
 
 /* ---------- storage ---------- */
 function load() {
@@ -627,7 +628,7 @@ function settings() {
     </div><div class="card stack danger-zone"><h3>Danger zone</h3><p class="small">Reset deletes all students, faculty, attendance and accounts, for every phone. It cannot be undone.</p><button class="btn danger" onclick="resetAll()">Reset portal (delete everything)</button></div></div>`;
 }
 // themes: pick one from the list. Light and dark mode is a separate switch.
-const SKINS = [['navy', 'Midnight', '#4f46e5', '#0a1122'], ['campus', 'Campus', '#c2410c', '#2a211c'], ['emerald', 'Emerald', '#047857', '#06231b'],
+const SKINS = [['lpu', 'LPU Campus', '#ea580c', '#15110e'], ['navy', 'Midnight', '#4f46e5', '#0a1122'], ['campus', 'Campus', '#c2410c', '#2a211c'], ['emerald', 'Emerald', '#047857', '#06231b'],
   ['violet', 'Violet', '#7c3aed', '#150d33'], ['ocean', 'Ocean', '#0369a1', '#061f33'], ['rose', 'Rose', '#be123c', '#2a0c18'], ['graphite', 'Graphite', '#3f3f46', '#18181b']];
 function toggleSkin() {
   const cur = document.documentElement.dataset.skin;

@@ -1,0 +1,305 @@
+/* =========================================================================
+   LPU Campus layer: orange + charcoal skin, animated campus background,
+   hover effects and alignment polish. Loaded after style.css.
+   ========================================================================= */
+
+/* ---------- 1. LPU skin (default) ---------- */
+[data-skin=lpu]{
+  --bg:#fff8f1;--ink:#1c130d;--mute:#76655a;--line:#f0dccb;--card:#fff;--soft:#fff1e4;
+  --accent:#d9480f;--accent-soft:#ffe3cf;--r:16px;
+  --glass:rgba(255,255,255,.9);--topbg:rgba(255,255,255,.84);
+  --panel:linear-gradient(150deg,#15110e 0%,#3b1b09 58%,#b8420c 135%);
+  --sh:0 1px 2px rgba(60,28,8,.06),0 10px 28px rgba(60,28,8,.07);
+  --sky-top:#ffe6d0;--sky-bot:#fff8f1;
+  --sk-far:rgba(217,72,15,.10);--sk-near:rgba(120,45,12,.17);--sk-tree:rgba(120,45,12,.22);--sk-win:rgba(217,72,15,.45);--sk-line:rgba(120,45,12,.25);
+}
+[data-skin=lpu][data-theme=dark]{
+  --bg:#0e0a08;--ink:#f8eee7;--mute:#b9a69a;--line:#35261c;--card:#1a1310;--soft:#251a14;
+  --accent:#fb923c;--accent-soft:#3d2314;
+  --glass:rgba(26,19,16,.88);--topbg:rgba(14,10,8,.84);
+  --panel:linear-gradient(150deg,#0b0807 0%,#2a1409 58%,#9a3412 135%);
+  --sh:0 1px 2px rgba(0,0,0,.45),0 10px 28px rgba(0,0,0,.35);
+  --sky-top:#0e0a08;--sky-bot:#2b1507;
+  --sk-far:#1d130d;--sk-near:#130d0a;--sk-tree:#0f0a07;--sk-win:#fdba74;--sk-line:#2d1c12;
+}
+[data-skin=lpu] body{font-family:Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg)}
+[data-skin=lpu] h2{font-weight:800;letter-spacing:-.025em}
+[data-skin=lpu] .kpi b,[data-skin=lpu] td,[data-skin=lpu] .bar b{font-variant-numeric:tabular-nums}
+[data-skin=lpu] .lk-rule{background:linear-gradient(90deg,#f97316,#ea580c 60%,transparent)}
+[data-skin=lpu] .toast{background:#15110e;border-left-color:#f97316}
+[data-skin=lpu] :focus-visible{outline-color:#f97316}
+[data-skin=lpu] input:focus,[data-skin=lpu] select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(249,115,22,.25)}
+[data-skin=lpu] .btn{background:linear-gradient(135deg,#e2570f,#b53a0b);box-shadow:0 2px 6px rgba(181,58,11,.35)}
+[data-skin=lpu] .btn.ghost,[data-skin=lpu] .btn.danger{background:transparent;box-shadow:none}
+[data-skin=lpu] .btn.ghost{color:var(--accent);border-color:var(--accent)}
+[data-skin=lpu] .btn.danger:hover{background:var(--high);color:#fff}
+[data-skin=lpu] .btn.light{background:#fff;color:#7c2d12}
+[data-skin=lpu][data-theme=dark] .btn{background:linear-gradient(135deg,#fdba74,#fb923c);color:#1f0e03;box-shadow:0 2px 10px rgba(251,146,60,.28)}
+[data-skin=lpu][data-theme=dark] .btn.ghost{background:transparent;color:var(--accent);box-shadow:none}
+[data-skin=lpu][data-theme=dark] .btn.light{background:#fff;color:#7c2d12}
+[data-skin=lpu] thead th{background:var(--soft);text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;color:var(--mute)}
+[data-skin=lpu] thead th .link{text-transform:uppercase;letter-spacing:.06em;font-size:.72rem;font-weight:700}
+[data-skin=lpu] .badge.safe{background:#dcfce7;color:#166534}
+[data-skin=lpu] .badge.watch{background:#fef3c7;color:#92400e}
+[data-skin=lpu] .badge.high{background:#fee2e2;color:#991b1b}
+[data-skin=lpu][data-theme=dark] .badge.safe{background:rgba(74,222,128,.16);color:#86efac}
+[data-skin=lpu][data-theme=dark] .badge.watch{background:rgba(251,191,36,.16);color:#fcd34d}
+[data-skin=lpu][data-theme=dark] .badge.high{background:rgba(248,113,113,.16);color:#fca5a5}
+[data-skin=lpu] .hero.s-safe{background:linear-gradient(135deg,#2f7d4f,#1b4d31)}
+[data-skin=lpu] .hero.s-watch{background:linear-gradient(135deg,#b45309,#78350f)}
+[data-skin=lpu] .hero.s-high{background:linear-gradient(135deg,#d6361f,#7f1d1d)}
+[data-skin=lpu] .track{background:#f3e3d4}
+[data-skin=lpu][data-theme=dark] .track{background:#35261c}
+[data-skin=lpu] .alert{border-left-color:var(--high)}
+[data-skin=lpu] .alert.watch{border-left-color:var(--watch)}
+@media(min-width:801px){
+  [data-skin=lpu] .topbar{background:linear-gradient(180deg,#120d0a,#2b1608)}
+  [data-skin=lpu] .tb-brand i{color:#fdba74}
+  [data-skin=lpu] .topbar nav button{color:#d9c6b8}
+  [data-skin=lpu] .topbar nav button.on{background:rgba(249,115,22,.22);color:#fff;box-shadow:inset 3px 0 0 #fb923c}
+  [data-skin=lpu] #netst{color:#c8b3a3!important}
+  [data-skin=lpu] .tb-user .btn.ghost{color:#fff;border-color:rgba(255,255,255,.35)}
+}
+/* translucent surfaces so the campus shows through softly */
+[data-skin=lpu] .card,[data-skin=lpu] .tw,[data-skin=lpu] .filters{background-color:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+[data-skin=lpu] .kpi{background-image:none}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+
+/* ---------- 2. Animated campus background (LPU skin only) ---------- */
+#bgfx{display:none}
+[data-skin=lpu] #bgfx{display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-bot) 78%)}
+[data-skin=lpu] .login,[data-skin=lpu] .app{position:relative;z-index:1}
+#bgfx>*{position:absolute}
+#bgfx .photo{inset:0;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s}
+#bgfx .photo.on{opacity:.22}
+[data-theme=dark] #bgfx .photo.on{opacity:.3}
+#bgfx .glow{left:0;right:0;bottom:0;height:70%;background:radial-gradient(70% 90% at 50% 100%,rgba(249,115,22,.30),transparent 70%);animation:breathe 7s ease-in-out infinite}
+[data-theme=dark] #bgfx .glow{background:radial-gradient(70% 90% at 50% 100%,rgba(234,88,12,.40),transparent 70%)}
+#bgfx .rays{left:50%;bottom:-100vmax;width:200vmax;height:200vmax;margin-left:-100vmax;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(249,115,22,.10) 0 5deg,transparent 5deg 15deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 42%);mask-image:radial-gradient(circle,#000 0,transparent 42%);
+  animation:spin 140s linear infinite;will-change:transform}
+[data-theme=dark] #bgfx .rays{background:repeating-conic-gradient(from 0deg,rgba(249,115,22,.14) 0 5deg,transparent 5deg 15deg)}
+#bgfx .sun{left:50%;bottom:-170px;width:420px;height:420px;margin-left:-210px;border-radius:50%;
+  background:radial-gradient(circle,#fdba74 0,#f97316 38%,rgba(249,115,22,0) 70%);opacity:.5;animation:sunPulse 6s ease-in-out infinite}
+[data-theme=dark] #bgfx .sun{opacity:.6}
+#bgfx .cloud{height:46px;border-radius:50px;background:rgba(255,255,255,.75);filter:blur(7px);animation:drift linear infinite}
+#bgfx .c1{top:12%;width:240px;left:-260px;animation-duration:95s}
+#bgfx .c2{top:26%;width:340px;left:-360px;animation-duration:140s;animation-delay:-60s;opacity:.7}
+#bgfx .c3{top:7%;width:190px;left:-210px;animation-duration:110s;animation-delay:-30s;opacity:.8}
+[data-theme=dark] #bgfx .cloud{display:none}
+#bgfx .stars{inset:0 0 40% 0;display:none}
+[data-theme=dark] #bgfx .stars{display:block}
+#bgfx .stars i,#bgfx .dots i{position:absolute;display:block;border-radius:50%}
+#bgfx .stars i{width:var(--s);height:var(--s);background:#ffe9d6;opacity:.2;animation:twinkle var(--d) var(--dl) ease-in-out infinite}
+#bgfx .dots{inset:0}
+#bgfx .dots i{bottom:-12px;width:var(--s);height:var(--s);background:#fb923c;box-shadow:0 0 8px 1px rgba(249,115,22,.6);opacity:0;animation:floatUp var(--d) var(--dl) linear infinite}
+#bgfx .sky{left:-6%;width:112%;bottom:0;height:auto;max-height:46vh;transition:transform .3s ease-out}
+#bgfx .sky.far{transform:translate3d(calc(var(--px,0)*-14px),calc(var(--py,0)*-4px),0)}
+#bgfx .sky.near{transform:translate3d(calc(var(--px,0)*-30px),calc(var(--py,0)*-8px),0)}
+#bgfx .sk-f{fill:var(--sk-far)}
+#bgfx .sk-n{fill:var(--sk-near)}
+#bgfx .sk-d{fill:var(--sk-far)}
+#bgfx .sk-t{fill:var(--sk-tree)}
+#bgfx .sk-l{stroke:var(--sk-line);stroke-width:3}
+#bgfx .sk-l2{stroke:var(--sk-win);stroke-width:2;stroke-linecap:round}
+#bgfx .wn{fill:var(--sk-win)}
+#bgfx .wn.t{animation:twinkle 5s ease-in-out infinite}
+#bgfx .ground{left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,transparent,var(--sk-near))}
+
+/* ---------- 3. Keyframes ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.4) rotate(-12deg)}70%{transform:scale(1.12) rotate(3deg)}100%{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes glowLogo{0%,100%{filter:drop-shadow(0 6px 14px rgba(234,88,12,.35))}50%{filter:drop-shadow(0 8px 26px rgba(249,115,22,.75))}}
+@keyframes breathe{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes sunPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 700px))}}
+@keyframes twinkle{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes floatUp{0%{transform:translate(0,0);opacity:0}12%{opacity:.85}100%{transform:translate(var(--x,0),-105vh);opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes ringIn{from{opacity:0;transform:rotate(-120deg) scale(.7)}to{opacity:1;transform:none}}
+@keyframes ripple{to{transform:scale(3.4);opacity:0}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(192,57,43,.45)}80%,100%{box-shadow:0 0 0 9px rgba(192,57,43,0)}}
+@keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes shimmer{from{background-position:0 0}to{background-position:200% 0}}
+
+/* ---------- 4. Sign-in page motion ---------- */
+.pitch::before{content:'';position:absolute;width:980px;height:980px;right:-490px;top:-490px;border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,255,255,.09) 0 6deg,transparent 6deg 17deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 68%);mask-image:radial-gradient(circle,#000 0,transparent 68%);
+  animation:spin 90s linear infinite;pointer-events:none}
+.pitch::after{animation:breathe 6s ease-in-out infinite}
+.pitch{box-shadow:0 24px 60px rgba(60,28,8,.28);animation:rise .8s both}
+.logo.xl{animation:float 6s ease-in-out infinite,glowLogo 3.2s ease-in-out infinite}
+.lk-rule{transform-origin:left;animation:grow 1s .1s both}
+.lk-rule.r2{animation-delay:.35s}
+.lk-name,.lk-tag,.lk-sub{animation:rise .8s both}
+.lk-name{animation-delay:.35s}.lk-tag{animation-delay:.5s}.lk-sub{animation-delay:.65s}
+.tiles i{animation:pop .7s both;cursor:default;transition:transform .25s,box-shadow .25s}
+.tiles i:nth-child(1){animation-delay:.15s}.tiles i:nth-child(2){animation-delay:.27s}.tiles i:nth-child(3){animation-delay:.39s}
+.tiles i:hover{transform:translateY(-4px) rotate(-6deg);box-shadow:0 8px 18px rgba(154,52,18,.5)}
+.pitch h1 .w{display:inline-block;animation:rise .75s both;animation-delay:calc(var(--i)*.06s + .45s)}
+.pitch>p{animation:rise .8s .95s both}
+.feats li{animation:slideIn .7s both;border-radius:14px;padding:.35rem .6rem .35rem .35rem;margin-left:-.35rem;transition:transform .25s,background .25s}
+.feats li:nth-child(1){animation-delay:1.05s}.feats li:nth-child(2){animation-delay:1.2s}.feats li:nth-child(3){animation-delay:1.35s}
+.feats li:hover{transform:translateX(8px);background:rgba(255,255,255,.08)}
+.feats .fi{transition:transform .3s,background .3s}
+.feats li:hover .fi{transform:scale(1.12) rotate(-8deg);background:rgba(249,115,22,.45)}
+.auth .card{animation:rise .8s .25s both;box-shadow:0 18px 50px rgba(60,28,8,.18)}
+#signup,#setup,#connecting{animation:rise .5s both}
+.tbar{z-index:6;gap:.5rem;align-items:center}
+.tbar .link{text-decoration:none;font-weight:600;font-size:.82rem;padding:.38rem .85rem;border-radius:999px;color:var(--ink);background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .2s,border-color .2s,color .2s,box-shadow .2s}
+.tbar .link:hover{transform:translateY(-2px);color:var(--accent);border-color:var(--accent);box-shadow:0 6px 14px rgba(234,88,12,.18)}
+
+/* ---------- 5. App motion (replays only when a tab opens) ---------- */
+#view.enter>.ph,#view.enter>.bento>*,#view.enter>.card,#view.enter>.tw,#view.enter>.filters,#view.enter>.set-grid>*,#view.enter>.grid2>*,#view.enter>.seg2,#view.enter>.stack>*,#view.enter>.okbox,#view.enter>h3{animation:rise .6s both}
+#view.enter>*:nth-child(1){animation-delay:.02s}#view.enter>*:nth-child(2){animation-delay:.09s}#view.enter>*:nth-child(3){animation-delay:.16s}#view.enter>*:nth-child(4){animation-delay:.23s}#view.enter>*:nth-child(n+5){animation-delay:.3s}
+#view.enter>.bento>*:nth-child(1),#view.enter>.set-grid>*:nth-child(1),#view.enter>.grid2>*:nth-child(1){animation-delay:.05s}
+#view.enter>.bento>*:nth-child(2),#view.enter>.set-grid>*:nth-child(2),#view.enter>.grid2>*:nth-child(2){animation-delay:.12s}
+#view.enter>.bento>*:nth-child(3),#view.enter>.set-grid>*:nth-child(3),#view.enter>.grid2>*:nth-child(3){animation-delay:.19s}
+#view.enter>.bento>*:nth-child(4),#view.enter>.set-grid>*:nth-child(4),#view.enter>.grid2>*:nth-child(4){animation-delay:.26s}
+#view.enter>.bento>*:nth-child(5){animation-delay:.33s}#view.enter>.bento>*:nth-child(6){animation-delay:.4s}#view.enter>.bento>*:nth-child(n+7){animation-delay:.47s}
+#view.enter .track i,#view.enter .pbar i{transform-origin:left;animation:grow .9s .35s cubic-bezier(.2,.8,.2,1) both}
+#view.enter .ringbox svg{animation:ringIn .9s .25s cubic-bezier(.2,.8,.2,1) both}
+#view.enter .hm i{animation:pop .5s both}
+#view.enter tbody tr{animation:slideIn .45s both}
+#view.enter tbody tr:nth-child(1){animation-delay:.1s}#view.enter tbody tr:nth-child(2){animation-delay:.15s}#view.enter tbody tr:nth-child(3){animation-delay:.2s}#view.enter tbody tr:nth-child(4){animation-delay:.25s}#view.enter tbody tr:nth-child(5){animation-delay:.3s}#view.enter tbody tr:nth-child(n+6){animation-delay:.35s}
+.tb-brand .logo{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.tb-brand:hover .logo{transform:rotate(360deg) scale(1.08)}
+.topbar nav button .ic{transition:transform .25s}
+.topbar nav button:hover .ic{transform:translateX(3px) scale(1.12)}
+.topbar nav button{transition:background .25s,color .25s,box-shadow .25s,transform .2s}
+.badge.high{animation:ping 2.4s infinite}
+dialog[open]{animation:dlgIn .3s cubic-bezier(.2,.8,.2,1)}
+dialog::backdrop{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+
+/* ---------- 6. Hover and press effects ---------- */
+.card,.tw,.filters,.btn,.ib,.sw,.seg2 button,input,select,.av{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease,background-color .35s ease,color .25s ease,filter .2s}
+.card:hover{border-color:rgba(234,88,12,.45)}
+.kpi:hover,.subj:hover,.alert:hover,.bento>.card:hover,.grid2>.card:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(234,88,12,.17)}
+[data-skin=lpu] .card:not(.hero):hover{background-image:radial-gradient(420px circle at var(--mx,50%) var(--my,0),rgba(249,115,22,.12),transparent 62%)}
+.kpi::before{transition:width .3s}.kpi:hover::before{width:9px}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:40px;line-height:1.2}
+.btn.sm{min-height:34px}
+.btn:not(.ghost):not(.danger)::after{content:'';position:absolute;top:0;left:-130%;width:55%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-22deg);transition:left .65s ease;pointer-events:none}
+.btn:not(.ghost):not(.danger):hover::after{left:150%}
+.btn:hover{transform:translateY(-2px);filter:none;box-shadow:0 8px 20px rgba(234,88,12,.32)}
+.btn.ghost:hover{background:var(--accent-soft)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn .rip,.sw .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);width:30px;height:30px;margin:-15px 0 0 -15px;transform:scale(0);animation:ripple .6s ease-out forwards;pointer-events:none}
+.link{transition:color .2s,letter-spacing .2s}.link:hover{letter-spacing:.01em}
+.ib:hover{transform:rotate(18deg) scale(1.1);box-shadow:0 4px 12px rgba(234,88,12,.25)}
+.av:hover{transform:scale(1.12)}
+.sw:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(0,0,0,.14)}
+.seg2 button:hover{transform:translateY(-2px);border-color:var(--accent);color:var(--accent)}
+.seg2 button.on:hover{color:#fff}
+[data-theme=dark] .seg2 button.on:hover{color:#0b1020}
+tbody tr{transition:background-color .2s}
+tbody tr:hover td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
+.rl{transition:background-color .2s,padding-left .2s,border-radius .2s}.rl:hover{background:var(--soft);padding-left:.55rem;border-radius:10px}
+.hm i{transition:transform .2s}.hm i:hover{transform:scale(1.35)}
+input:hover,select:hover{border-color:var(--accent)}
+.chk label{cursor:pointer;border-radius:8px;padding:.15rem .3rem;transition:background-color .2s}.chk label:hover{background:var(--soft)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:linear-gradient(#f97316,#c2410c);border-radius:10px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- 7. Alignment polish ---------- */
+html,body{overflow-x:hidden}
+img,svg{max-width:100%}
+input,select{height:42px;border-radius:10px}
+input[type=checkbox],input[type=radio],input[type=file]{height:auto}
+textarea{border:1px solid var(--line);border-radius:10px;padding:.6rem .7rem;background:var(--card);color:var(--ink);font:inherit}
+.btn,.ib{flex:none}
+th,td{vertical-align:middle}
+.tw td:last-child,.tw th:last-child{white-space:nowrap}
+.card{padding:1.25rem}
+.card.stack h3{margin-bottom:.8rem}
+.ph{display:grid;gap:.15rem;margin-bottom:1.4rem}
+.bento,.grid2,.set-grid,.stats{gap:1.1rem}
+.bento{margin-bottom:1.1rem}
+.card.hero{padding:1.5rem 1.6rem}
+.hero .btn{align-self:center}
+.kpi{display:flex;flex-direction:column;justify-content:center;min-height:104px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+.filters>input,.filters>label{flex:1 1 150px;min-width:0}
+.filters>select{flex:0 1 160px;min-width:0}
+.alert{align-items:center}
+.alert>div{min-width:0;flex:1 1 260px}
+.rl .grow{min-width:0}
+
+/* sign-in layout */
+.login{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(1rem,3vw,2.6rem);padding:clamp(1rem,2.4vw,2rem);align-items:stretch}
+.pitch{padding:clamp(1.6rem,4vw,3.4rem)}
+.auth{justify-self:center;align-self:center;width:min(460px,100%);display:grid;gap:1rem}
+.auth .card{padding:1.7rem}
+.auth h2{margin:0}
+.auth .err{margin:0;min-height:0}.auth .err:empty{display:none}
+#setup>.small,#signup .small{margin:0}
+#loginForm,#signup,#setup{gap:.95rem}
+#loginForm label,#signup label,#setup label{gap:.35rem}
+#loginForm .btn,#signup .btn.btn,#setup .btn{width:100%}
+#loginForm>.link,#signup>.link{justify-self:center;font-size:.9rem}
+#loginForm .small{text-align:center;margin:0}
+.lockup{max-width:560px}
+.lk-main{padding:1.1rem 0}
+.feats{max-width:520px}
+.feats li>div{min-width:0}
+
+/* role switch becomes an even segmented control */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.3rem;padding:.3rem;background:var(--soft);border:1px solid var(--line);border-radius:12px}
+#loginForm .seg label,#signup .seg label{justify-content:center;padding:.55rem .4rem;border-radius:9px;cursor:pointer;font-weight:600;font-size:.9rem;text-align:center;transition:background-color .25s,color .25s,box-shadow .25s,transform .2s}
+@supports selector(:has(*)){
+  .seg label input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+  #loginForm .seg label,#signup .seg label{position:relative;color:var(--mute)}
+  .seg label:hover{color:var(--accent)}
+  .seg label:has(input:checked){background:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(234,88,12,.35)}
+  [data-theme=dark] .seg label:has(input:checked){color:#1f0e03}
+  .seg label:has(input:focus-visible){outline:3px solid #f2b705;outline-offset:2px}
+}
+
+/* sidebar footer: avatar, name and the two icon buttons on one row */
+@media(min-width:801px){
+  .tb-user{display:grid;grid-template-columns:34px minmax(0,1fr) 36px 36px;align-items:center;gap:.55rem .5rem}
+  #netst{grid-column:1/-1;order:-1}
+  .tb-user .btn.ghost,[data-skin=lpu] .tb-user .btn.ghost{grid-column:1/-1;width:100%}
+  .tb-user #whoami{flex:none}
+  .topbar nav button{min-height:44px}
+  .tb-brand{width:100%}
+}
+@media(max-width:900px){
+  .login{grid-template-columns:minmax(0,1fr);padding:3.6rem 1rem 1.2rem}
+  .pitch{padding:1.6rem 1.4rem}
+  .pitch h1{max-width:none}
+  .pitch{border-radius:22px}
+  .auth{width:min(520px,100%)}
+}
+@media(max-width:800px){
+  .topbar nav:has(button:nth-child(5)){display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;justify-content:flex-start;gap:.1rem}
+  .topbar nav:has(button:nth-child(5))::-webkit-scrollbar{display:none}
+  .topbar nav:has(button:nth-child(5)) button{flex:0 0 auto;min-width:78px;scroll-snap-align:start}
+  main{padding-bottom:5.2rem}
+  main{padding-top:1.1rem}
+  .kpi{min-height:92px}
+  .tbar{right:1rem;top:.8rem}
+  #bgfx .sky{max-height:30vh}
+  .topbar nav button:hover{transform:none}
+  .kpi:hover,.subj:hover,.alert:hover,.bento>.card:hover,.grid2>.card:hover{transform:none}
+}
+@media(max-width:420px){
+  .tbar .link{font-size:.75rem;padding:.32rem .65rem}
+  .lk-main{gap:.8rem}.logo.xl{width:68px;height:68px}
+  .lk-name{font-size:.8rem;letter-spacing:.08em}
+  .auth .card{padding:1.3rem}
+}
+
+/* ---------- 8. Respect reduced-motion settings ---------- */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  #bgfx .sky{transform:none!important}
+}
+@media print{#bgfx{display:none!important}}
+
+/* chart labels stay readable where they cross a line */
+.bento .card>svg text{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
