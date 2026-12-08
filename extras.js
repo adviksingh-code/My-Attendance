@@ -64,29 +64,69 @@
     });
   }
 
-  /* ---------- 1 class code / QR ---------- */
-  function liveLoad() { try { var l = JSON.parse(localStorage.getItem('abp_hn_live')); if (l && l.exp > Date.now()) return l; } catch (e) { } return null; }
+  /* ---------- location helpers (class-area check) ---------- */
+  function getPos() {
+    return new Promise(function (res, rej) {
+      if (!navigator.geolocation) return rej({ code: 0 });
+      navigator.geolocation.getCurrentPosition(function (p) { res(p.coords); }, function (e) { rej(e); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+  }
+  function meters(a, b, c, d) {   // haversine distance between two coordinates, in metres
+    var R = 6371000, r = Math.PI / 180, dLat = (c - a) * r, dLon = (d - b) * r;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  /* ---------- 1 class code / QR: rotating code + location check + live join list ---------- */
+  var ROT = 30000, VALID = 45000, SESSION = 10 * 60 * 1000;   // new code every 30 s, each valid for 45 s, class open 10 min
+  function liveLoad() { try { var l = JSON.parse(localStorage.getItem('abp_hn_live')); if (l && l.end > Date.now()) { l.old = l.old || []; return l; } } catch (e) { } return null; }
   function liveSave() { try { if (X.live) localStorage.setItem('abp_hn_live', JSON.stringify(X.live)); else localStorage.removeItem('abp_hn_live'); } catch (e) { } }
   X.live = liveLoad();
   function joinUrl(code) { return location.origin + location.pathname + '#join=' + code; }
+  function jKey(l) { return l.date + '_' + l.course; }
+  function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function fmtT(ts) { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
   function liveBox() {
     var l = X.live;
     if (!l) return '';
     var url = 'https://api.qrserver.com/v1/create-qr-code/?size=170x170&margin=6&data=' + encodeURIComponent(joinUrl(l.code));
     return '<div class="xlive"><div class="xcode" id="xlCode">' + E(l.code) + '</div><div class="xqr"><img alt="QR code to join this class" width="170" height="170" src="' + url + '"><span class="small">QR needs internet</span></div>' +
-      '<div class="xinfo"><p><b>' + E(l.course) + '</b> on ' + E(l.date) + '</p><p>Time left <b id="xlLeft">--:--</b></p><p>Present so far <b id="xlCount">0</b></p>' +
-      '<div class="xbtns"><button class="btn sm" onclick="xtClose()">Close and mark the rest absent</button><button class="btn ghost sm" onclick="xtStop()">Stop code</button></div></div></div>';
+      '<div class="xinfo"><p><b>' + E(l.course) + '</b> on ' + E(l.date) + '</p><p>Code changes in <b id="xlNext">30s</b></p><p>Class open for <b id="xlLeft">--:--</b></p>' +
+      '<p class="small">' + (l.geo ? 'Location check on: within about ' + l.geo.r + ' m of you (your accuracy ' + Math.round(l.geo.acc) + ' m)' : 'Location check off') + '</p><p>Present so far <b id="xlCount">0</b></p>' +
+      '<div class="xbtns"><button class="btn sm" onclick="xtClose()">Close and mark the rest absent</button><button class="btn ghost sm" onclick="xtStop()">Stop code</button></div></div></div><div id="xlJoined" class="xjoined"></div>';
+  }
+  async function publish(l) {      // make a fresh code and write it to the shared store
+    var code = '', tries = 0, used = [l.code].concat(l.old.map(function (o) { return o.code; }));
+    do { code = String(Math.floor(1000 + Math.random() * 9000)); var ex = await X.get('/sessions/' + code); if (used.indexOf(code) < 0 && (!ex || ex.exp < Date.now())) break; } while (++tries < 8);
+    if (l.code) l.old.push({ code: l.code, exp: l.codeExp });
+    l.code = code; l.codeExp = Date.now() + VALID; l.nextAt = Date.now() + ROT;
+    await X.put('/sessions/' + code, { course: l.course, date: l.date, exp: l.codeExp, geo: l.geo || null });
+  }
+  async function wipe(l) {
+    var all = [l.code].concat((l.old || []).map(function (o) { return o.code; }));
+    for (var i = 0; i < all.length; i++) if (all[i]) await X.put('/sessions/' + all[i], null);
   }
   window.xtStart = async function () {
     var c = $('#xlCourse') && $('#xlCourse').value; if (!c) { toast('Choose a subject first.'); return; }
-    var code = '', tries = 0;
-    do { code = String(Math.floor(1000 + Math.random() * 9000)); var ex = await X.get('/sessions/' + code); if (!ex || ex.exp < Date.now()) break; } while (++tries < 6);
-    X.live = { code: code, course: c, date: today(), exp: Date.now() + 10 * 60 * 1000, by: user.id || 'admin' };
-    await X.put('/sessions/' + code, X.live); liveSave(); log('Started class code for ' + c + ' on ' + X.live.date);
-    paintLive(); tick();
+    var geo = null;
+    if ($('#xlGeo') && $('#xlGeo').checked) {
+      toast('Reading your location...');
+      try {
+        var pos = await getPos();
+        geo = { lat: +pos.latitude.toFixed(6), lon: +pos.longitude.toFixed(6), acc: pos.accuracy || 0, r: +$('#xlRad').value || 100 };
+        if (geo.acc > 100) toast('Your location is only accurate to about ' + Math.round(geo.acc) + ' m. Move near a window or use your phone for a better check.');
+      } catch (e) {
+        toast(e && e.code === 1 ? 'Location permission is blocked. Allow location for this site, or untick "Only students inside the class area".' : 'Could not read your location. Turn on GPS or Wi-Fi and try again, or untick the location check.');
+        return;
+      }
+    }
+    var l = { course: c, date: today(), end: Date.now() + SESSION, by: user.id || 'admin', geo: geo, old: [], code: '' };
+    await publish(l); X.live = l; liveSave();
+    log('Started class code for ' + c + ' on ' + l.date + (geo ? ' with a ' + geo.r + ' m location check' : ' without a location check'));
+    paintLive(); tick(); pollJoins();
   };
   window.xtStop = async function () {
-    if (!X.live) return; await X.put('/sessions/' + X.live.code, null); log('Stopped class code for ' + X.live.course); X.live = null; liveSave(); paintLive();
+    var l = X.live; if (!l) return; X.live = null; liveSave(); await wipe(l); log('Stopped class code for ' + l.course); paintLive();
   };
   window.xtClose = async function () {
     var l = X.live; if (!l) return;
@@ -94,30 +134,118 @@
     if (c) db.students.filter(function (s) { return inCourse(c, s); }).forEach(function (s) {
       if (!db.records.some(function (r) { return r.reg === s.reg && r.course === l.course && r.date === l.date; })) { setRecord(s.reg, l.course, l.date, false, ''); n++; }
     });
-    save(); await X.put('/sessions/' + l.code, null); log('Closed class code for ' + l.course + ', ' + n + ' marked absent');
-    X.live = null; liveSave(); toast('Class closed. ' + n + ' student' + (n === 1 ? '' : 's') + ' who did not join were marked absent.'); paintLive();
+    save(); X.live = null; liveSave(); await wipe(l); log('Closed class code for ' + l.course + ', ' + n + ' marked absent');
+    toast('Class closed. ' + n + ' student' + (n === 1 ? '' : 's') + ' who did not join were marked absent.'); paintLive();
+  };
+  window.xtRemove = async function (reg) {
+    var l = X.live; if (!l) return;
+    setRecord(reg, l.course, l.date, false, ''); save();
+    var j = await X.get('/joins/' + jKey(l) + '/' + reg); if (j) { j.removed = true; await X.put('/joins/' + jKey(l) + '/' + reg, j); }
+    log('Marked absent after joining: ' + reg + ' (' + l.course + ')'); toast('Marked absent.'); pollJoins();
   };
   function paintLive() { var h = $('#xlHolder'); if (h) h.innerHTML = liveBox() || '<p class="small">No code running. Pick a subject and start one. Students enter it (or scan the QR) on their own phone.</p>'; }
+  var polling = false;
+  async function pollJoins() {
+    var l = X.live, box = $('#xlJoined'); if (!l || !box || polling) return;
+    polling = true;
+    try {
+      var rows = (await X.list('/joins/' + jKey(l))).sort(function (a, b) { return a.ts - b.ts; });
+      box.innerHTML = rows.length ? '<div class="tw"><table style="min-width:0"><thead><tr><th>Student</th><th>Joined at</th><th>Distance</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
+        return '<tr><td>' + E(r.name) + ' <span class="small">' + E(r.reg) + '</span></td><td>' + E(fmtT(r.ts)) + '</td><td>' + (r.d == null ? '-' : E(r.d) + ' m') + '</td><td>' + (r.removed ? '<span class="badge high">absent</span>' : '<button class="link" onclick="xtRemove(\'' + E(r.reg) + '\')">Mark absent</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="small">Count the people in the room. If this list is longer, mark the extra names absent.</p>' : '<p class="small">Nobody has joined yet.</p>';
+    } catch (e) { }
+    polling = false;
+  }
   setInterval(tick, 1000);
-  function tick() {
-    var l = X.live, a = $('#xlLeft'); if (!l || !a) return;
-    var s = Math.max(0, Math.round((l.exp - Date.now()) / 1000));
-    a.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  async function tick() {
+    var l = X.live; if (!l) return;
+    var now = Date.now();
+    if (now >= l.end) { X.live = null; liveSave(); await wipe(l); paintLive(); toast('The class code closed after 10 minutes. Press Close to mark absentees next time.'); return; }
+    if (now >= l.nextAt && !l.busy) { l.busy = true; try { await publish(l); liveSave(); paintLive(); pollJoins(); } finally { l.busy = false; } }
+    var keep = l.old.filter(function (o) { if (o.exp < now) { X.put('/sessions/' + o.code, null); return false; } return true; });
+    if (keep.length !== l.old.length) { l.old = keep; liveSave(); }
+    var a = $('#xlLeft'); if (a) a.textContent = mmss(l.end - now);
+    var nx = $('#xlNext'); if (nx) nx.textContent = Math.max(0, Math.ceil((l.nextAt - now) / 1000)) + 's';
     var n = db.records.filter(function (r) { return r.course === l.course && r.date === l.date && r.p; }).length, c = $('#xlCount'); if (c) c.textContent = n;
-    if (s === 0) { X.live = null; liveSave(); paintLive(); toast('The class code expired. Close the class to mark absentees.'); }
+    if (Math.round(now / 1000) % 5 === 0) pollJoins();
   }
   window.xtJoin = async function () {
     var code = ($('#xCode').value || '').trim(), m = $('#xJoinMsg');
     var say = function (t, ok) { m.textContent = t; m.className = 'small xmsg ' + (ok ? 'ok' : 'bad'); };
     if (!/^\d{4}$/.test(code)) { say('Enter the 4-digit code your teacher is showing.'); return; }
     var s = await X.get('/sessions/' + code);
-    if (!s) { say('Code not found. Check the digits, and make sure the portal shows it is connected to the server.'); return; }
-    if (Date.now() > s.exp) { say('This code has expired. Ask your teacher for a new one.'); return; }
+    if (!s) { say('Code not found. The code changes every 30 seconds, so type the one on the teacher\'s screen right now.'); return; }
+    if (Date.now() > s.exp) { say('This code has expired. The code changes every 30 seconds, so enter the one the teacher is showing right now.'); return; }
     var st = db.students.find(function (x) { return x.reg === user.reg; }), c = COURSES.find(function (x) { return x.code === s.course; });
     if (!st || !c || !inCourse(c, st)) { say('This class is not in your program and semester.'); return; }
-    setRecord(st.reg, s.course, s.date, true, ''); persistRecs(); log('Joined class code for ' + s.course);
+    var where = '', dist = null;
+    if (s.geo) {
+      say('Checking your location...');
+      var c2;
+      try { c2 = await getPos(); } catch (e) {
+        say(e && e.code === 1 ? 'This class needs your location. Allow location access for this site and try again.' : 'Could not read your location. Turn on GPS or Wi-Fi, stand near a window, and try again.'); return;
+      }
+      var d = meters(c2.latitude, c2.longitude, s.geo.lat, s.geo.lon), allow = s.geo.r + Math.min(c2.accuracy || 0, 40);
+      if (d > allow) {
+        say('You are about ' + Math.round(d) + ' m from the class (allowed about ' + Math.round(allow) + ' m). Attendance can only be marked from inside the class.');
+        log('Blocked join for ' + s.course + ': ' + Math.round(d) + ' m away'); return;
+      }
+      dist = Math.round(d); where = ', location ' + dist + ' m';
+    }
+    setRecord(st.reg, s.course, s.date, true, ''); persistRecs();
+    await X.put('/joins/' + s.date + '_' + s.course + '/' + st.reg, { reg: st.reg, name: st.name, ts: Date.now(), d: dist });
+    log('Joined class code for ' + s.course + where);
     try { sessionStorage.removeItem('abp_join'); } catch (e) { }
-    say('Done. You are marked present for ' + s.course + ' on ' + s.date + '.', true); toast('Marked present for ' + s.course + '.');
+    say('Done. You are marked present for ' + s.course + ' on ' + s.date + '. Your teacher can see when and how far from the class you joined.', true); toast('Marked present for ' + s.course + '.');
+  };
+
+  /* ---------- in-app QR scanner (camera) ---------- */
+  var scan = { stream: null, timer: 0, dlg: null, busy: false };
+  function codeFrom(txt) { var m = /join=(\d{4})/.exec(txt || '') || /^\s*(\d{4})\s*$/.exec(txt || ''); return m ? m[1] : null; }
+  function loadJsQR() {      // fallback decoder for browsers without BarcodeDetector (for example iPhone Safari)
+    return new Promise(function (res, rej) {
+      if (window.jsQR) return res(window.jsQR);
+      var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js';
+      sc.onload = function () { window.jsQR ? res(window.jsQR) : rej(); }; sc.onerror = rej; document.head.appendChild(sc);
+    });
+  }
+  function stopScan() {
+    clearInterval(scan.timer); scan.timer = 0; scan.busy = false;
+    if (scan.stream) { scan.stream.getTracks().forEach(function (t) { t.stop(); }); scan.stream = null; }
+    if (scan.dlg && scan.dlg.open) scan.dlg.close();
+  }
+  window.xtScanStop = stopScan;
+  window.xtScan = async function () {
+    var msg = $('#xJoinMsg'), say = function (t) { if (msg) { msg.textContent = t; msg.className = 'small xmsg bad'; } };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Camera scanning is not available here. Scan the QR with your phone camera app, or type the code.'); return; }
+    if (!scan.dlg) {
+      scan.dlg = document.createElement('dialog'); scan.dlg.id = 'xScanDlg'; scan.dlg.className = 'xscan';
+      scan.dlg.innerHTML = '<p><b>Point the camera at the QR on the teacher\'s screen</b></p><video id="xVid" playsinline muted autoplay></video><p class="small" id="xScanMsg" role="status">Starting the camera...</p><button class="btn ghost" onclick="xtScanStop()">Cancel</button>';
+      scan.dlg.addEventListener('close', stopScan); document.body.appendChild(scan.dlg);
+    }
+    scan.dlg.showModal(); $('#xScanMsg').textContent = 'Starting the camera...';
+    try { scan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
+    catch (e) { stopScan(); say('Could not open the camera. Allow camera access for this site, or type the code.'); return; }
+    var v = $('#xVid'); v.srcObject = scan.stream; try { await v.play(); } catch (e) { }
+    var det = null, jq = null, cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    if ('BarcodeDetector' in window) { try { det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { det = null; } }
+    if (!det) { try { jq = await loadJsQR(); } catch (e) { stopScan(); say('The scanner could not load (it needs internet). Type the code instead.'); return; } }
+    $('#xScanMsg').textContent = 'Looking for the QR...';
+    scan.timer = setInterval(async function () {
+      if (scan.busy || !v.videoWidth) return;
+      scan.busy = true;
+      try {
+        var raw = null;
+        if (det) { var r = await det.detect(v); if (r && r[0]) raw = r[0].rawValue; }
+        else { cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0); var im = cx.getImageData(0, 0, cv.width, cv.height), q = jq(im.data, im.width, im.height); if (q) raw = q.data; }
+        if (raw) {
+          var code = codeFrom(raw);
+          if (code) { stopScan(); var inp = $('#xCode'); if (inp) { inp.value = code; xtJoin(); } return; }
+          var sm = $('#xScanMsg'); if (sm) sm.textContent = 'That QR is not a class code. Keep looking...';
+        }
+      } catch (e) { }
+      scan.busy = false;
+    }, 250);
   };
 
   /* ---------- student cards ---------- */
@@ -146,8 +274,8 @@
   };
   function joinCard() {
     var pre = ''; try { pre = sessionStorage.getItem('abp_join') || ''; } catch (e) { }
-    return '<div class="card"><h3>Join a live class</h3><p class="small">Your teacher shows a 4-digit code or QR. Enter it here to mark yourself present.' + (pre ? ' <b>Code from the QR is filled in.</b>' : '') + '</p>' +
-      '<div class="xrow"><input id="xCode" inputmode="numeric" maxlength="4" placeholder="1234" value="' + E(pre) + '" aria-label="4-digit class code"><button class="btn sm" onclick="xtJoin()">Mark me present</button></div><p id="xJoinMsg" class="small xmsg" role="status"></p></div>';
+    return '<div class="card"><h3>Join a live class</h3><p class="small">Tap <b>Scan QR</b> and point your camera at the QR on the teacher\'s screen, or type the 4-digit code. The code changes every 30 seconds, so sign in before class and keep this page open. Your phone may ask for camera and location access. Location is checked once and not saved.' + (pre ? ' <b>Code from the QR link is filled in.</b>' : '') + '</p>' +
+      '<div class="xrow"><button class="btn sm" onclick="xtScan()">Scan QR</button><input id="xCode" inputmode="numeric" maxlength="4" placeholder="or type 1234" value="' + E(pre) + '" aria-label="4-digit class code"><button class="btn sm" onclick="xtJoin()">Mark me present</button></div><p id="xJoinMsg" class="small xmsg" role="status"></p></div>';
   }
   function leaveCard(st) {
     var mine = X.leaves.filter(function (l) { return l.reg === st.reg; }).sort(function (a, b) { return b.ts - a.ts; });
@@ -191,7 +319,10 @@
   function studentExtras() {
     var st = db.students.find(function (x) { return x.reg === user.reg; }); if (!st) return;
     $('#view').insertAdjacentHTML('beforeend', '<h3 class="xhead">More tools</h3><div class="xgrid xt">' + forecastCard(st) + goalCard(st) + joinCard() + leaveCard(st) + chatCard() + '</div>');
+    var pre = ''; try { pre = sessionStorage.getItem('abp_join') || ''; } catch (e) { }
+    if (pre && !autoTried) { autoTried = true; setTimeout(function () { if ($('#xCode')) xtJoin(); }, 400); }
   }
+  var autoTried = false;
 
   /* ---------- staff: live code + leave approvals ---------- */
   function visibleLeaves() {
@@ -214,10 +345,11 @@
   function staffEntryExtras() {
     var opts = myCourses().map(function (c) { return '<option value="' + c.code + '">' + E(c.prog) + ' · Sem ' + c.sem + ' · ' + E(c.code) + ' ' + E(c.name) + '</option>'; }).join('');
     $('#view').firstElementChild && $('#view .stack') && $('#view .stack').insertAdjacentHTML('afterbegin',
-      '<div class="card"><h3>Live class code</h3><p class="small">Start a code for one subject. Students join from their phones, then close the class to mark everyone else absent.</p>' +
-      '<div class="filters"><select id="xlCourse" aria-label="Subject">' + opts + '</select><button class="btn" onclick="xtStart()">Start 10-minute code</button></div><div id="xlHolder"></div></div>' +
+      '<div class="card"><h3>Live class code</h3><p class="small">Start a code for one subject while you are in the class and keep this screen open. The code changes every 30 seconds, so a copied code stops working almost at once. With the location check on, only students inside the class area can mark themselves present. You see who joined, when and how far away, and can mark extra names absent. Then close the class to mark everyone else absent.</p>' +
+      '<div class="filters"><select id="xlCourse" aria-label="Subject">' + opts + '</select><button class="btn" onclick="xtStart()">Start code (open 10 minutes)</button></div>' +
+      '<div class="xopt"><label class="xchk"><input type="checkbox" id="xlGeo" checked> Only students inside the class area</label><label class="xchk">Radius <select id="xlRad" aria-label="Allowed distance"><option value="50">50 m</option><option value="100" selected>100 m</option><option value="200">200 m</option></select></label></div><div id="xlHolder"></div></div>' +
       '<div class="card"><h3>Leave requests</h3><div id="xStaffLeaves">' + staffLeaves() + '</div></div>');
-    paintLive(); tick();
+    paintLive(); tick(); pollJoins();
     var d = $('#eDate'); if (d) d.onchange = function () { fillList(); };
   }
   function paintLeaves() {
