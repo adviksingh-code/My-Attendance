@@ -30,3 +30,12 @@ select.xleave{border-color:var(--watch);box-shadow:0 0 0 2px rgba(180,83,9,.25)}
 .xlist .badge,.xlist .btn,.xlist .link{white-space:nowrap;flex:none}
 .xlist li>span:first-child{min-width:0}
 #xlCourse{flex:1 1 300px;min-width:0}
+.xopt{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;margin:.7rem 0 0}
+.xchk{display:flex;align-items:center;gap:.5rem;font-size:.9rem;font-weight:600;cursor:pointer}
+.xchk input[type=checkbox]{width:18px;height:18px}
+.xchk select{height:36px}
+.xjoined{margin-top:1rem}
+.xjoined table td,.xjoined table th{padding:.5rem .7rem}
+dialog.xscan{width:min(92vw,380px);padding:1.1rem;border-radius:16px;text-align:center}
+dialog.xscan video{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#000;margin:.6rem 0}
+dialog.xscan .btn{width:100%}
