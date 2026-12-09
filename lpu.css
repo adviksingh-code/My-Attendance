@@ -303,10 +303,10 @@ th,td{vertical-align:middle}
 
 /* chart labels stay readable where they cross a line */
 .bento .card>svg text{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
-/* Watermark (logo only, no text) */
+/* Watermark: LPU logo mark (line art, no text) */
 body::after{
   content:'';position:fixed;inset:0;z-index:45;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='-40 -40 144 144'%3E%3Cdefs%3E%3CclipPath id='c'%3E%3Ccircle cx='32' cy='32' r='25'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg transform='rotate(-20 32 32)' opacity='.16' fill='%23ea580c' stroke='%23ea580c'%3E%3Ccircle cx='32' cy='32' r='25.5' fill='none' stroke-width='2'/%3E%3Cg clip-path='url(%23c)' stroke='none'%3E%3Cpolygon points='17,47 35.7,-41 47,-37.8'/%3E%3Cpolygon points='17,47 73.6,-22.9 82.3,-15'/%3E%3Cpolygon points='17,47 99.2,10.4 103.3,21.4'/%3E%3Cpolygon points='17,47 106.9,51.7 105.5,63.4'/%3E%3C/g%3E%3Cpolyline points='13,43 23,37 30,40 41,25 51,19' fill='none' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E") center/240px 240px repeat;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E%3Cdefs%3E%3CclipPath id='k'%3E%3Ccircle cx='32' cy='32' r='26'/%3E%3C/clipPath%3E%3Cg id='m' fill='none' stroke='%23ea580c' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='32' cy='32' r='29' stroke-width='1.8'/%3E%3Ccircle cx='32' cy='32' r='26' stroke-width='.7'/%3E%3Cg clip-path='url(%23k)' stroke-width='.9' opacity='.8'%3E%3Cline x1='17' y1='47' x2='41.4' y2='-39.4'/%3E%3Cline x1='17' y1='47' x2='60.9' y2='-31.4'/%3E%3Cline x1='17' y1='47' x2='78' y2='-19'/%3E%3Cline x1='17' y1='47' x2='91.7' y2='-2.9'/%3E%3Cline x1='17' y1='47' x2='101.3' y2='15.9'/%3E%3Cline x1='17' y1='47' x2='106.2' y2='36.5'/%3E%3Cline x1='17' y1='47' x2='106.2' y2='57.6'/%3E%3C/g%3E%3Cpolyline points='13,43 23,37 30,40 41,25 51,19' stroke-width='2.6'/%3E%3Ccircle cx='13' cy='43' r='2.5' stroke-width='1.6'/%3E%3Ccircle cx='30' cy='40' r='2.5' stroke-width='1.6'/%3E%3Ccircle cx='51' cy='19' r='2.5' stroke-width='1.6'/%3E%3C/g%3E%3C/defs%3E%3Cg opacity='.11'%3E%3Cuse href='%23m' transform='translate(75 75) scale(1.15) translate(-32 -32)'/%3E%3Cuse href='%23m' transform='translate(225 225) scale(1.15) translate(-32 -32)'/%3E%3C/g%3E%3C/svg%3E") 0 0/300px 300px repeat;
 }
 @media print{body::after{display:none}}
 /* Fixed left menu + campus reflection */
@@ -325,6 +325,8 @@ body::after{
   .sbfx .b{fill:#7c3a14}
   .sbfx .t{fill:#5b2a0e}
   .sbfx .l{stroke:#9a4a1a;stroke-width:2}
+  .sbfx .wn{fill:#fdba74;opacity:.75}
+  .sbfx .wn.t{animation:twinkle 5s ease-in-out infinite}
   .sbfx .gline{position:absolute;left:0;right:0;bottom:var(--h);height:1px;background:linear-gradient(90deg,transparent,rgba(251,146,60,.65),transparent)}
   .sbfx .shine{position:absolute;left:-60%;top:0;bottom:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,186,120,.10),transparent);transform:skewX(-18deg);animation:sbshine 9s ease-in-out infinite}
   @keyframes sbshine{0%,55%{left:-60%}100%{left:140%}}
@@ -344,4 +346,54 @@ body::after{
   .topbar nav button{min-height:33px;padding:.3rem .8rem;font-size:.84rem}
   .tb-user .btn.ghost{min-height:32px}
 }
+
+/* =========================================================================
+   Campus building in EVERY theme (colours follow each theme's own accent)
+   ========================================================================= */
+:root{--tone:#fb923c}
+[data-skin=lpu],[data-skin=campus]{--tone:#fb923c}
+[data-skin=navy]{--tone:#818cf8}
+[data-skin=emerald]{--tone:#6ee7b7}
+[data-skin=violet]{--tone:#c4b5fd}
+[data-skin=ocean]{--tone:#7dd3fc}
+[data-skin=rose]{--tone:#fda4af}
+[data-skin=graphite]{--tone:#d4d4d8}
+
+/* show the background and lift the content above it, for all themes */
+#bgfx{display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,var(--sky-top,var(--bg)) 0%,var(--sky-bot,var(--bg)) 78%)}
+.login,.app{position:relative;z-index:1}
+
+/* colours for the themes other than LPU (they all derive from --accent and --bg) */
+:root:not([data-skin=lpu]){
+  --glass:color-mix(in srgb,var(--card) 90%,transparent);
+  --sky-top:color-mix(in srgb,var(--accent) 16%,var(--bg));--sky-bot:var(--bg);
+  --sk-far:color-mix(in srgb,var(--accent) 11%,transparent);--sk-near:color-mix(in srgb,var(--accent) 19%,transparent);
+  --sk-tree:color-mix(in srgb,var(--accent) 24%,transparent);--sk-win:color-mix(in srgb,var(--accent) 50%,transparent);--sk-line:color-mix(in srgb,var(--accent) 28%,transparent);
+}
+:root:not([data-skin=lpu])[data-theme=dark]{
+  --sky-top:var(--bg);--sky-bot:color-mix(in srgb,var(--accent) 22%,var(--bg));
+  --sk-far:color-mix(in srgb,var(--accent) 16%,var(--bg));--sk-near:color-mix(in srgb,var(--bg) 80%,#000);
+  --sk-tree:color-mix(in srgb,var(--bg) 66%,#000);--sk-win:var(--accent);--sk-line:color-mix(in srgb,var(--accent) 25%,var(--bg));
+}
+:root:not([data-skin=lpu]) #bgfx .glow{background:radial-gradient(70% 90% at 50% 100%,color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%)}
+:root:not([data-skin=lpu])[data-theme=dark] #bgfx .glow{background:radial-gradient(70% 90% at 50% 100%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 70%)}
+:root:not([data-skin=lpu]) #bgfx .rays{background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--accent) 11%,transparent) 0 5deg,transparent 5deg 15deg)}
+:root:not([data-skin=lpu]) #bgfx .sun{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 55%,#fff) 0,var(--accent) 38%,transparent 70%)}
+:root:not([data-skin=lpu]) #bgfx .dots i{background:var(--accent);box-shadow:0 0 8px 1px color-mix(in srgb,var(--accent) 60%,transparent)}
+:root:not([data-skin=lpu]) .card,:root:not([data-skin=lpu]) .tw,:root:not([data-skin=lpu]) .filters{background-color:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+
+/* sidebar reflection in every theme */
+@media(min-width:801px){
+  .sbfx{display:block;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;--h:clamp(140px,24vh,250px)}
+  :root:not([data-skin=lpu]) .sbfx .b{fill:color-mix(in srgb,var(--tone) 38%,#000)}
+  :root:not([data-skin=lpu]) .sbfx .t{fill:color-mix(in srgb,var(--tone) 26%,#000)}
+  :root:not([data-skin=lpu]) .sbfx .l{stroke:color-mix(in srgb,var(--tone) 50%,#000)}
+  :root:not([data-skin=lpu]) .sbfx pattern rect,:root:not([data-skin=lpu]) .sbfx .wn{fill:color-mix(in srgb,var(--tone) 80%,#fff)}
+  :root:not([data-skin=lpu]) .sbfx .gline{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--tone) 65%,transparent),transparent)}
+  :root:not([data-skin=lpu]) .sbfx .shine{background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--tone) 14%,transparent),transparent)}
+}
+
+/* Campus theme, dark mode: make the main buttons readable */
+[data-skin=campus][data-theme=dark] .btn:not(.ghost):not(.danger):not(.light){background:linear-gradient(135deg,#fdba74,#fb923c);color:#1f0e03}
+
 .req { color: #d64545; font-weight: 700; }
