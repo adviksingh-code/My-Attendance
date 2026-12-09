@@ -397,3 +397,52 @@ body::after{
 [data-skin=campus][data-theme=dark] .btn:not(.ghost):not(.danger):not(.light){background:linear-gradient(135deg,#fdba74,#fb923c);color:#1f0e03}
 
 .req { color: #d64545; font-weight: 700; }
+/* =========================================================================
+   Campus building in EVERY theme (colours follow each theme's own accent)
+   ========================================================================= */
+:root{--tone:#fb923c}
+[data-skin=lpu],[data-skin=campus]{--tone:#fb923c}
+[data-skin=navy]{--tone:#818cf8}
+[data-skin=emerald]{--tone:#6ee7b7}
+[data-skin=violet]{--tone:#c4b5fd}
+[data-skin=ocean]{--tone:#7dd3fc}
+[data-skin=rose]{--tone:#fda4af}
+[data-skin=graphite]{--tone:#d4d4d8}
+
+/* show the background and lift the content above it, for all themes */
+#bgfx{display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,var(--sky-top,var(--bg)) 0%,var(--sky-bot,var(--bg)) 78%)}
+.login,.app{position:relative;z-index:1}
+
+/* colours for the themes other than LPU (they all derive from --accent and --bg) */
+:root:not([data-skin=lpu]){
+  --glass:color-mix(in srgb,var(--card) 90%,transparent);
+  --sky-top:color-mix(in srgb,var(--accent) 16%,var(--bg));--sky-bot:var(--bg);
+  --sk-far:color-mix(in srgb,var(--accent) 11%,transparent);--sk-near:color-mix(in srgb,var(--accent) 19%,transparent);
+  --sk-tree:color-mix(in srgb,var(--accent) 24%,transparent);--sk-win:color-mix(in srgb,var(--accent) 50%,transparent);--sk-line:color-mix(in srgb,var(--accent) 28%,transparent);
+}
+:root:not([data-skin=lpu])[data-theme=dark]{
+  --sky-top:var(--bg);--sky-bot:color-mix(in srgb,var(--accent) 22%,var(--bg));
+  --sk-far:color-mix(in srgb,var(--accent) 16%,var(--bg));--sk-near:color-mix(in srgb,var(--bg) 80%,#000);
+  --sk-tree:color-mix(in srgb,var(--bg) 66%,#000);--sk-win:var(--accent);--sk-line:color-mix(in srgb,var(--accent) 25%,var(--bg));
+}
+:root:not([data-skin=lpu]) #bgfx .glow{background:radial-gradient(70% 90% at 50% 100%,color-mix(in srgb,var(--accent) 28%,transparent),transparent 70%)}
+:root:not([data-skin=lpu])[data-theme=dark] #bgfx .glow{background:radial-gradient(70% 90% at 50% 100%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 70%)}
+:root:not([data-skin=lpu]) #bgfx .rays{background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--accent) 11%,transparent) 0 5deg,transparent 5deg 15deg)}
+:root:not([data-skin=lpu]) #bgfx .sun{background:radial-gradient(circle,color-mix(in srgb,var(--accent) 55%,#fff) 0,var(--accent) 38%,transparent 70%)}
+:root:not([data-skin=lpu]) #bgfx .dots i{background:var(--accent);box-shadow:0 0 8px 1px color-mix(in srgb,var(--accent) 60%,transparent)}
+:root:not([data-skin=lpu]) .card,:root:not([data-skin=lpu]) .tw,:root:not([data-skin=lpu]) .filters{background-color:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+
+/* sidebar reflection in every theme */
+@media(min-width:801px){
+  .sbfx{display:block;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;--h:clamp(140px,24vh,250px)}
+  :root:not([data-skin=lpu]) .sbfx .b{fill:color-mix(in srgb,var(--tone) 38%,#000)}
+  :root:not([data-skin=lpu]) .sbfx .t{fill:color-mix(in srgb,var(--tone) 26%,#000)}
+  :root:not([data-skin=lpu]) .sbfx .l{stroke:color-mix(in srgb,var(--tone) 50%,#000)}
+  :root:not([data-skin=lpu]) .sbfx pattern rect,:root:not([data-skin=lpu]) .sbfx .wn{fill:color-mix(in srgb,var(--tone) 80%,#fff)}
+  :root:not([data-skin=lpu]) .sbfx .gline{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--tone) 65%,transparent),transparent)}
+  :root:not([data-skin=lpu]) .sbfx .shine{background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--tone) 14%,transparent),transparent)}
+}
+
+/* Campus theme, dark mode: make the main buttons readable */
+[data-skin=campus][data-theme=dark] .btn:not(.ghost):not(.danger):not(.light){background:linear-gradient(135deg,#fdba74,#fb923c);color:#1f0e03}
+
