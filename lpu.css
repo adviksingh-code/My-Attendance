@@ -442,6 +442,10 @@ body::after{
   :root:not([data-skin=lpu]) .sbfx .gline{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--tone) 65%,transparent),transparent)}
   :root:not([data-skin=lpu]) .sbfx .shine{background:linear-gradient(100deg,transparent,color-mix(in srgb,var(--tone) 14%,transparent),transparent)}
 }
+/* Campus photo is the watermark now */
+body::after{display:none}
+#bgfx .photo.on{opacity:.42}
+[data-theme=dark] #bgfx .photo.on{opacity:.36}
 
 /* Campus theme, dark mode: make the main buttons readable */
 [data-skin=campus][data-theme=dark] .btn:not(.ghost):not(.danger):not(.light){background:linear-gradient(135deg,#fdba74,#fb923c);color:#1f0e03}
