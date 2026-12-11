@@ -446,7 +446,9 @@ body::after{
 body::after{display:none}
 #bgfx .photo.on{opacity:.42}
 [data-theme=dark] #bgfx .photo.on{opacity:.36}
-
+/* Remove the drawn buildings (background skyline + sidebar building) */
+#bgfx .sky,#bgfx .ground{display:none}
+.sbfx{display:none!important}
 /* Campus theme, dark mode: make the main buttons readable */
 [data-skin=campus][data-theme=dark] .btn:not(.ghost):not(.danger):not(.light){background:linear-gradient(135deg,#fdba74,#fb923c);color:#1f0e03}
 
