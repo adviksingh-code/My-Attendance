@@ -39,3 +39,33 @@ select.xleave{border-color:var(--watch);box-shadow:0 0 0 2px rgba(180,83,9,.25)}
 dialog.xscan{width:min(92vw,380px);padding:1.1rem;border-radius:16px;text-align:center}
 dialog.xscan video{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#000;margin:.6rem 0}
 dialog.xscan .btn{width:100%}
+
+/* ---------- printing: a clean report instead of the whole page ---------- */
+#printReport{display:none}
+@page{size:A4;margin:12mm}
+@media print{
+  body.printing>*:not(#printReport){display:none!important}
+  body.printing #printReport{display:block}
+  body.printing,html{background:#fff!important;overflow:visible!important}
+  body::after{display:none!important}
+  *{animation:none!important;transition:none!important}
+  .topbar,#bgfx,.sbfx,.tbar,.toast,dialog,.seg2,.btn,.filters{display:none!important}
+  .app{display:block!important}
+  main{margin:0!important;padding:0!important;max-width:none!important}
+  #printReport{color:#111;font:12px/1.4 Arial,Helvetica,sans-serif}
+  .pr-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:3px solid #d9480f;padding-bottom:6px;margin-bottom:8px}
+  .pr-uni{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7c2d12}
+  .pr-title{font-size:20px;font-weight:800}
+  .pr-meta{font-size:10.5px;text-align:right;color:#444}
+  .pr-sub{font-size:11px;margin:0 0 8px;line-height:1.6}
+  .pr-t{width:100%;border-collapse:collapse;font-size:10.5px}
+  .pr-t th,.pr-t td{border:1px solid #888;padding:4px 6px;vertical-align:middle;text-align:left}
+  .pr-t th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:700;text-align:center}
+  .pr-t thead{display:table-header-group}
+  .pr-t tr{break-inside:avoid;page-break-inside:avoid}
+  .pr-t tbody tr:nth-child(even) td{background:#f7f7f7!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pr-t .c{text-align:center}
+  .pr-t .nm{font-weight:600}
+  .st-high{color:#b91c1c;font-weight:700}.st-watch{color:#b45309;font-weight:700}.st-safe{color:#166534;font-weight:700}
+  .pr-foot{margin-top:10px;font-size:9.5px;color:#555}
+}
