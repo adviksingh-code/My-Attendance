@@ -1,0 +1,61 @@
+/* more.css: styles for the second batch of features (analytics, streaks, parent view, tour, language) */
+.xchips{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
+.xchip{display:inline-block;padding:.3rem .7rem;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:.82rem;font-weight:600}
+.xsub{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+.xsubh{display:flex;justify-content:space-between;gap:.6rem;margin-bottom:.25rem;font-weight:600}
+.xstreak{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;text-align:center;margin-bottom:.9rem}
+.xstreak b{display:block;font-size:1.7rem;line-height:1.1}
+.xstreak .xflame{color:var(--accent)}
+.xbadges{display:flex;flex-wrap:wrap;gap:.45rem}
+.xbadge{padding:.3rem .7rem;border-radius:999px;font-size:.8rem;font-weight:700;cursor:help}
+.xbadge.on{background:var(--accent);color:#fff}
+[data-theme=dark] .xbadge.on{color:#1f0e03}
+.xbadge.off{background:var(--soft);color:var(--mute);border:1px dashed var(--line)}
+
+/* parent view */
+body.xparent-open>*:not(#xParent){display:none!important}
+.xparent{position:fixed;inset:0;z-index:200;overflow:auto;background:var(--bg);padding:1rem}
+.xp-card{max-width:760px;margin:0 auto;padding:1.4rem;border-radius:var(--r,16px);background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.xp-top{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;flex-wrap:wrap}
+.xp-top>div{flex:1;min-width:0;display:grid}
+.xp-top .logo{width:44px;height:44px;flex:none}
+.xp-big{display:flex;align-items:center;gap:1rem;margin:.6rem 0}
+.xp-big b{font-size:2.6rem;line-height:1}
+.c-safe{color:var(--safe)}.c-watch{color:var(--watch)}.c-high{color:var(--high)}
+.xparent h3{margin:1.2rem 0 .5rem}
+
+/* guided tour */
+#xtTour{position:fixed;inset:0;z-index:300}
+#xtTour .xt-spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,6,3,.62),0 0 0 3px var(--accent);transition:all .35s ease;pointer-events:none}
+#xtTour .xt-tip{position:fixed;padding:1rem 1.1rem;border-radius:16px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.4);transition:left .35s,top .35s,opacity .2s}
+#xtTour.moving .xt-tip{opacity:.0}
+.xt-count{font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-bottom:.25rem}
+.xt-h{display:block;font-size:1.05rem;margin-bottom:.3rem}
+.xt-p{margin:0 0 .8rem;font-size:.9rem;line-height:1.5;color:var(--mute)}
+.xt-btns{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.xt-btns .link{margin-left:auto}
+
+/* floating buttons */
+.xfabs{position:fixed;right:1rem;bottom:1rem;z-index:60;display:flex;flex-direction:column;gap:.5rem;align-items:flex-end}
+#app[hidden]~.xfabs{display:none}
+.xfab{padding:.55rem .95rem;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:.82rem;cursor:pointer;box-shadow:var(--sh);transition:transform .2s,box-shadow .2s}
+.xfab.main{background:var(--accent);color:#fff;border-color:transparent}
+[data-theme=dark] .xfab.main{color:#1f0e03}
+.xfab:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(234,88,12,.3)}
+@media(max-width:800px){.xfabs{bottom:5.2rem}}
+@media print{.xfabs,#xtTour{display:none!important}}
+
+/* Hindi text needs a font with Devanagari letters */
+html[lang=hi] body{font-family:"Noto Sans Devanagari","Nirmala UI","Mangal",Inter,"Segoe UI",system-ui,sans-serif}
+/* Devanagari letters break apart with extra letter spacing, and have no capitals */
+html[lang=hi] body *{letter-spacing:normal!important;text-transform:none!important}
+
+/* show / hide password */
+.xpwp{position:relative}
+.xpwp input[data-xeye],.xpwwrap input[data-xeye]{padding-right:2.8rem}
+.xpwwrap{position:relative;display:inline-block}
+.xeye{position:absolute;right:.45rem;bottom:.4rem;width:30px;height:30px;min-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:transparent;color:var(--mute);cursor:pointer;box-shadow:none}
+.xpwwrap .xeye{bottom:auto;top:50%;transform:translateY(-50%)}
+.xeye:hover{color:var(--accent);background:var(--soft)}
+.xeye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media print{.xeye{display:none!important}}

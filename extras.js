@@ -46,6 +46,9 @@
     X.put('/audit/' + t + '_' + uid(), { ts: t, u: user.id || user.reg || 'admin', role: user.role, a: a });
   }
 
+  window.xtStore = X; window.xtLog = log;
+  var DEV = (function () { try { var d = localStorage.getItem('abp_hn_dev'); if (!d) { d = uid() + uid(); localStorage.setItem('abp_hn_dev', d); } return d; } catch (e) { return 'x' + uid(); } })();
+
   /* ---------- maths: forecast, drops ---------- */
   function recentRate(reg) {
     var r = db.records.filter(function (x) { return x.reg === reg; }).sort(function (a, b) { return a.date.localeCompare(b.date); }).slice(-9);
@@ -86,11 +89,15 @@
   function jKey(l) { return l.date + '_' + l.course; }
   function mmss(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function fmtT(ts) { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  function qrHtml(code) {
+    var u = joinUrl(code);
+    if (window.xtQrSvg) { try { return window.xtQrSvg(u, 170) + '<span class="small">Scan inside the portal or with a camera</span>'; } catch (e) { } }
+    return '<img alt="QR code to join this class" width="170" height="170" src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&margin=6&data=' + encodeURIComponent(u) + '"><span class="small">QR needs internet</span>';
+  }
   function liveBox() {
     var l = X.live;
     if (!l) return '';
-    var url = 'https://api.qrserver.com/v1/create-qr-code/?size=170x170&margin=6&data=' + encodeURIComponent(joinUrl(l.code));
-    return '<div class="xlive"><div class="xcode" id="xlCode">' + E(l.code) + '</div><div class="xqr"><img alt="QR code to join this class" width="170" height="170" src="' + url + '"><span class="small">QR needs internet</span></div>' +
+    return '<div class="xlive"><div class="xcode" id="xlCode">' + E(l.code) + '</div><div class="xqr">' + qrHtml(l.code) + '</div>' +
       '<div class="xinfo"><p><b>' + E(l.course) + '</b> on ' + E(l.date) + '</p><p>Code changes in <b id="xlNext">30s</b></p><p>Class open for <b id="xlLeft">--:--</b></p>' +
       '<p class="small">' + (l.geo ? 'Location check on: within about ' + l.geo.r + ' m of you (your accuracy ' + Math.round(l.geo.acc) + ' m)' : 'Location check off') + '</p><p>Present so far <b id="xlCount">0</b></p>' +
       '<div class="xbtns"><button class="btn sm" onclick="xtClose()">Close and mark the rest absent</button><button class="btn ghost sm" onclick="xtStop()">Stop code</button></div></div></div><div id="xlJoined" class="xjoined"></div>';
@@ -151,7 +158,7 @@
     try {
       var rows = (await X.list('/joins/' + jKey(l))).sort(function (a, b) { return a.ts - b.ts; });
       box.innerHTML = rows.length ? '<div class="tw"><table style="min-width:0"><thead><tr><th>Student</th><th>Joined at</th><th>Distance</th><th></th></tr></thead><tbody>' + rows.map(function (r) {
-        return '<tr><td>' + E(r.name) + ' <span class="small">' + E(r.reg) + '</span></td><td>' + E(fmtT(r.ts)) + '</td><td>' + (r.d == null ? '-' : E(r.d) + ' m') + '</td><td>' + (r.removed ? '<span class="badge high">absent</span>' : '<button class="link" onclick="xtRemove(\'' + E(r.reg) + '\')">Mark absent</button>') + '</td></tr>';
+        return '<tr><td>' + E(r.name) + ' <span class="small">' + E(r.reg) + '</span></td><td>' + E(fmtT(r.ts)) + '</td><td>' + (r.d == null ? '-' : E(r.d) + ' m') + (r.dev && rows.some(function (o) { return o.dev === r.dev && o.reg !== r.reg; }) ? ' <span class="badge watch">same phone</span>' : '') + '</td><td>' + (r.removed ? '<span class="badge high">absent</span>' : '<button class="link" onclick="xtRemove(\'' + E(r.reg) + '\')">Mark absent</button>') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="small">Count the people in the room. If this list is longer, mark the extra names absent.</p>' : '<p class="small">Nobody has joined yet.</p>';
     } catch (e) { }
     polling = false;
@@ -192,8 +199,10 @@
       }
       dist = Math.round(d); where = ', location ' + dist + ' m';
     }
+    var others = (await X.list('/joins/' + s.date + '_' + s.course)).filter(function (o) { return o.dev === DEV && o.reg !== st.reg && !o.removed; });
+    if (others.length) { say('This phone has already been used to mark ' + others[0].name + ' present for this class. Each student must use their own phone.'); log('Blocked join: same phone as ' + others[0].reg + ' for ' + s.course); return; }
     setRecord(st.reg, s.course, s.date, true, ''); persistRecs();
-    await X.put('/joins/' + s.date + '_' + s.course + '/' + st.reg, { reg: st.reg, name: st.name, ts: Date.now(), d: dist });
+    await X.put('/joins/' + s.date + '_' + s.course + '/' + st.reg, { reg: st.reg, name: st.name, ts: Date.now(), d: dist, dev: DEV });
     log('Joined class code for ' + s.course + where);
     try { sessionStorage.removeItem('abp_join'); } catch (e) { }
     say('Done. You are marked present for ' + s.course + ' on ' + s.date + '. Your teacher can see when and how far from the class you joined.', true); toast('Marked present for ' + s.course + '.');
@@ -479,4 +488,10 @@
     a.onclick = function (ev) { ev.preventDefault(); deferred.prompt(); deferred = null; a.remove(); };
     bar.appendChild(a);
   });
+
+  /* ---------- second batch of features: more.js and more.css ---------- */
+  (function () {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'more.css?v=1'; document.head.appendChild(l);
+    var sc = document.createElement('script'); sc.src = 'more.js?v=1'; sc.async = false; document.head.appendChild(sc);
+  })();
 })();
