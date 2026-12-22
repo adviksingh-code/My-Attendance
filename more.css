@@ -59,3 +59,19 @@ html[lang=hi] body *{letter-spacing:normal!important;text-transform:none!importa
 .xeye:hover{color:var(--accent);background:var(--soft)}
 .xeye svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media print{.xeye{display:none!important}}
+
+/* subject-wise rows and faculty lines */
+.xsubrow td{background:var(--soft);padding:.5rem .9rem!important}
+.xsc{display:inline-block;margin:.15rem .35rem .15rem 0;padding:.22rem .65rem;border-radius:999px;font-size:.78rem;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--mute)}
+.xsc.safe{border-left-color:var(--safe)}.xsc.watch{border-left-color:var(--watch)}.xsc.high{border-left-color:var(--high)}
+.xsc.mine{outline:2px solid var(--accent);outline-offset:1px}
+.xsc i{font-style:normal;color:var(--mute)}
+.xfaci{margin:-.2rem 0 .5rem;color:var(--mute)}
+#xFacSub td select{min-width:190px}
+
+/* program overview and faculty by program */
+.xpv-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.xpv-big{display:flex;align-items:center;gap:.7rem}.xpv-big b{font-size:2.2rem;line-height:1}
+.xpv-h{margin:.9rem 0 .5rem}
+.xov{margin:.2rem 0 .8rem;font-weight:600}
+#xFacProg td:last-child{white-space:nowrap}

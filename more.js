@@ -122,11 +122,20 @@
     var chips = '<span class="xchip">' + cur.held + (cur.held === 1 ? ' class held' : ' classes held') + '</span><span class="xchip">' + abs + (abs === 1 ? ' absence' : ' absences') + '</span>' + (arr.length > 1 ? '<span class="xchip">Lowest: ' + E(arr[0].k) + ' ' + arr[0].p.toFixed(0) + '%</span><span class="xchip">Best: ' + E(arr[arr.length - 1].k) + ' ' + arr[arr.length - 1].p.toFixed(0) + '%</span>' : '');
     return '<p>' + (who || 'Attendance') + ' for the week of ' + shortD(cur.w) + ' was ' + cur.pct.toFixed(0) + '%' + (d === null ? '.' : ', ' + (d >= 0 ? 'up ' : 'down ') + Math.abs(d).toFixed(0) + ' points from the week before.') + '</p><div class="xchips">' + chips + '</div>';
   }
-  window.xtSubAll = function (b) { document.querySelectorAll('#xSubList .xmore').forEach(function (li) { li.hidden = !li.hidden; }); var open = !document.querySelector('#xSubList .xmore[hidden]'); b.textContent = open ? 'Show fewer' : 'Show all subjects'; };
-  function analyticsHtml(codes, title) {
-    var rows = subjectRows(codes);
-    var bars = rows.length ? '<ul class="xsub" id="xSubList">' + rows.map(function (x, i) { var lv = level(x.pct); return '<li' + (i > 7 ? ' class="xmore" hidden' : '') + '><div class="xsubh"><span>' + E(x.c.code) + ' <span class="small">' + E(x.c.name) + '</span></span><b>' + x.pct.toFixed(0) + '%</b></div><div class="pbar"><i class="bg-' + lv + '" style="width:' + Math.min(100, x.pct) + '%"></i></div></li>'; }).join('') + '</ul>' + (rows.length > 8 ? '<button class="btn ghost sm" onclick="xtSubAll(this)">Show all subjects</button>' : '') : '<p class="small">No attendance recorded yet.</p>';
-    return '<div class="xgrid xt" style="margin-top:1rem"><div class="card" id="xSubj"><h3>Subject-wise attendance</h3>' + bars + '</div>' +
+  window.xtSubAll = function (b) { var card = b.closest('.card'), items = card.querySelectorAll('.xmore'), hide = !items[0].hidden; items.forEach(function (li) { li.hidden = hide; }); b.textContent = hide ? 'Show all subjects' : 'Show fewer'; };
+  var anProg = '';
+  function progCodes(p) { return p ? COURSES.filter(function (c) { return c.prog === p; }).map(function (c) { return c.code; }) : null; }
+  function overallLine(codes) {
+    var rs = pick(codes), att = rs.filter(function (r) { return r.p; }).length; if (!rs.length) return '';
+    return '<p class="xov">' + (att / rs.length * 100).toFixed(1) + '% overall attendance (' + att + ' of ' + rs.length + ' classes)</p>';
+  }
+  function barList(rows, id) {
+    return rows.length ? '<ul class="xsub" id="' + id + '">' + rows.map(function (x, i) { var lv = level(x.pct); return '<li' + (i > 7 ? ' class="xmore" hidden' : '') + '><div class="xsubh"><span>' + E(x.c.code) + ' <span class="small">' + E(x.c.name) + '</span></span><b>' + x.pct.toFixed(0) + '%</b></div><div class="pbar"><i class="bg-' + lv + '" style="width:' + Math.min(100, x.pct) + '%"></i></div></li>'; }).join('') + '</ul>' + (rows.length > 8 ? '<button class="btn ghost sm" onclick="xtSubAll(this)">Show all subjects</button>' : '') : '<p class="small">No attendance recorded yet.</p>';
+  }
+  window.xtAnProg = function (v) { anProg = v; render(); };
+  function analyticsHtml(codes, title, withProgram) {
+    var sel = withProgram ? '<div class="filters" style="margin-bottom:.7rem"><select aria-label="Program" onchange="xtAnProg(this.value)"><option value="">All programs</option>' + Object.keys(db.programs).map(function (p) { return '<option' + (p === anProg ? ' selected' : '') + '>' + E(p) + '</option>'; }).join('') + '</select></div>' : '';
+    return '<div class="xgrid xt" style="margin-top:1rem"><div class="card" id="xSubj"><h3>Subject-wise attendance</h3>' + sel + overallLine(codes) + barList(subjectRows(codes), 'xSubList') + '</div>' +
       '<div class="card"><h3>Weekly trend</h3>' + weekChart(weekSeries(codes)) + '</div>' +
       '<div class="card" style="grid-column:1/-1"><h3>Weekly summary</h3>' + weekSummary(codes, null, title || 'Class attendance') + '</div></div>';
   }
@@ -173,10 +182,37 @@
     }).join('') + '</ul>';
   }
   window.xtTTShow = function () { var s = $('#xtSub'), h = $('#xtSlots'); if (s && h) h.innerHTML = slotList(s.value); };
+  function normRoom(r) { return String(r || '').toLowerCase().replace(/\s+/g, ''); }
+  function overlap(s1, e1, s2, e2) { return mins(s1) < mins(e2) && mins(s2) < mins(e1); }
+  function when(d, s, e) { return DAYS[d] + ' ' + s + ' to ' + e; }
+  function slotClash(code, d, s, e, room) {          // returns a message, or '' when there is no clash
+    var nr = normRoom(room), mineF = (window.xtFacOf ? window.xtFacOf(code) : []).map(function (f) { return f.id; }), msg = '';
+    TT.forEach(function (doc) {
+      doc.slots.forEach(function (x) {
+        if (msg || x.d !== d || !overlap(s, e, x.s, x.e)) return;
+        if (nr && normRoom(x.room) === nr) { msg = 'Room ' + room.trim() + ' is occupied by ' + doc.code + ' (' + when(x.d, x.s, x.e) + ').'; return; }
+        if (doc.code === code) { msg = code + ' already has a class at this time (' + when(x.d, x.s, x.e) + ').'; return; }
+        var other = window.xtFacOf ? window.xtFacOf(doc.code) : [], same = other.filter(function (f) { return mineF.indexOf(f.id) > -1; })[0];
+        if (same) msg = same.name + ' already teaches ' + doc.code + ' at this time (' + when(x.d, x.s, x.e) + ').';
+      });
+    });
+    return msg;
+  }
+  window.xtCheck = function () {
+    var m = $('#xtMsg'), sub = $('#xtSub'); if (!m || !sub) return;
+    var code = sub.value, d = +$('#xtDay').value, f = $('#xtFrom').value, t = $('#xtTo').value, room = $('#xtRoom').value;
+    if (!code || !f || !t || mins(t) <= mins(f)) { m.textContent = ''; m.className = 'small xmsg'; return; }
+    var c = slotClash(code, d, f, t, room);
+    if (c) { m.textContent = c; m.className = 'small xmsg bad'; }
+    else { m.textContent = room.trim() ? 'Room ' + room.trim() + ' is free at this time.' : 'No clash at this time.'; m.className = 'small xmsg ok'; }
+  };
   window.xtSlotAdd = async function () {
     var code = $('#xtSub').value; if (!code) { toast('Choose a subject first.'); return; }
     var d = +$('#xtDay').value, f = $('#xtFrom').value, t = $('#xtTo').value;
     if (!f || !t || mins(t) <= mins(f)) { toast('Check the times: the end must be after the start.'); return; }
+    try { var fresh = await S.list('/tt'); if (fresh) TT = fresh; } catch (e) { }
+    var clash = slotClash(code, d, f, t, $('#xtRoom').value);
+    if (clash) { var mm = $('#xtMsg'); if (mm) { mm.textContent = clash; mm.className = 'small xmsg bad'; } toast(clash); log('Blocked a clashing timetable slot for ' + code); return; }
     var doc = ttDoc(code); if (!doc) { doc = { code: code, slots: [] }; TT.push(doc); }
     doc.slots.push({ d: d, s: f, e: t, room: $('#xtRoom').value.trim() });
     await S.put('/tt/' + code, doc); log('Added a timetable slot for ' + code); window.xtTTShow(); toast('Slot added.');
@@ -186,14 +222,15 @@
     if (doc.slots.length) await S.put('/tt/' + code, doc); else { await S.put('/tt/' + code, null); TT = TT.filter(function (x) { return x.code !== code; }); }
     log('Removed a timetable slot for ' + code); window.xtTTShow();
   };
-  async function loadTT() { try { TT = (await S.list('/tt')) || []; } catch (e) { } window.xtTTShow(); var t = $('#xToday'); if (t && user && user.reg) t.innerHTML = todayInner(db.students.find(function (x) { return x.reg === user.reg; })); }
+  async function loadTT() { try { TT = (await S.list('/tt')) || []; } catch (e) { } window.xtTTShow(); if (window.xtCheck) window.xtCheck(); var t = $('#xToday'); if (t && user && user.reg) t.innerHTML = todayInner(db.students.find(function (x) { return x.reg === user.reg; })); }
   function staffTimetable() {
     var v = $('#view .stack') || $('#view'); if (!v || $('#xTT')) return;
     var opts = myCourses().map(function (c) { return '<option value="' + E(c.code) + '">' + E(c.prog) + ' · Sem ' + E(c.sem) + ' · ' + E(c.code) + ' ' + E(c.name) + '</option>'; }).join('');
     v.insertAdjacentHTML('beforeend', '<div class="card" id="xTT"><h3>Class timetable</h3><p class="small">Add the weekly slots for each subject. Students then see their classes for today and can add them to their phone calendar.</p>' +
       '<div class="filters"><select id="xtSub" onchange="xtTTShow()" aria-label="Subject">' + opts + '</select></div><div id="xtSlots"></div>' +
       '<div class="xform"><label>Day <select id="xtDay"><option value="1">Mon</option><option value="2">Tue</option><option value="3">Wed</option><option value="4">Thu</option><option value="5">Fri</option><option value="6">Sat</option></select></label>' +
-      '<label>From <input type="time" id="xtFrom" value="09:00"></label><label>To <input type="time" id="xtTo" value="09:50"></label><label>Room <input id="xtRoom" maxlength="12" placeholder="e.g. 34-201"></label><button class="btn sm" onclick="xtSlotAdd()">Add slot</button></div></div>');
+      '<label>From <input type="time" id="xtFrom" value="09:00"></label><label>To <input type="time" id="xtTo" value="09:50"></label><label>Room <input id="xtRoom" maxlength="12" placeholder="e.g. 34-201"></label><button class="btn sm" onclick="xtSlotAdd()">Add slot</button></div><p id="xtMsg" class="small xmsg" role="status"></p></div>');
+    ['xtSub', 'xtDay', 'xtFrom', 'xtTo', 'xtRoom'].forEach(function (i) { var e = $('#' + i); if (e) { e.addEventListener('change', window.xtCheck); e.addEventListener('input', window.xtCheck); } });
     window.xtTTShow(); loadTT();
   }
   function mySlots(st) {
@@ -258,6 +295,7 @@
       { tab: 'dash', el: raw('#view .xgrid.xt'), en: ['Forecast and sudden drops', 'Who is likely to end the semester short, and who missed 3 classes in a row.'], hi: ['पूर्वानुमान और अचानक गिरावट', 'सेमेस्टर के अंत में किसकी उपस्थिति कम रह सकती है और किसने लगातार 3 क्लास छोड़ीं।'] },
       { tab: 'dash', el: raw('#xSubj'), en: ['Subject-wise and weekly view', 'See which subject is weakest and how attendance moves week by week.'], hi: ['विषय और साप्ताहिक रुझान', 'कौन सा विषय सबसे कमज़ोर है और हर हफ़्ते उपस्थिति कैसे बदल रही है।'] }
     ].concat(adminStaff, [
+      { tab: 'faculty', el: raw('#xFacSub'), en: ['Faculty for each subject', 'Choose who teaches every subject. Faculty then mark and see attendance only for their own subjects.'], hi: ['हर विषय के लिए शिक्षक', 'चुनें कि हर विषय कौन पढ़ाता है। फिर शिक्षक सिर्फ़ अपने विषयों की उपस्थिति लगाते और देखते हैं।'] },
       { tab: 'alerts', el: raw('#view .xgrid.xt'), en: ['Alerts and notices', 'Send reminders, and print a shortage notice for a student.'], hi: ['अलर्ट और नोटिस', 'रिमाइंडर भेजें और विद्यार्थी के लिए कम उपस्थिति का नोटिस प्रिंट करें।'] },
       { tab: 'settings', el: elOf('#xAudit'), en: ['Activity log', 'Every important action is recorded, so changes can be traced.'], hi: ['गतिविधि लॉग', 'हर ज़रूरी काम दर्ज होता है, इसलिए बदलाव का पता लगाया जा सकता है।'] }, end]);
   }
@@ -309,13 +347,139 @@
   function decorate2() {
     if (!user) return; ensureFabs(); adminEntryTrim();
     if (user.role === 'student' && tab === 'me') studentMore();
-    if (user.role === 'admin' && tab === 'dash') $('#view').insertAdjacentHTML('beforeend', analyticsHtml(null, 'Class attendance'));
+    if (user.role === 'admin' && tab === 'dash') $('#view').insertAdjacentHTML('beforeend', analyticsHtml(progCodes(anProg), 'Class attendance', true));
     if (user.role === 'faculty' && tab === 'students') $('#view').insertAdjacentHTML('beforeend', analyticsHtml(myCourses().map(function (c) { return c.code; }), 'Your classes'));
     if (user.role !== 'student' && tab === 'entry') staffTimetable();
+    if (user.role === 'admin' && tab === 'faculty') { facAddProgram(); facByProgCard(); facSubjectCard(); }
+    if (user.role !== 'student' && tab === 'students') progOverview();
+    if (user.role !== 'student' && tab === 'students') subsDecorate();
+    if (user.role === 'student' && tab === 'me') facLines();
   }
   var _render2 = window.render;
   window.render = function () { _render2.apply(this, arguments); try { decorate2(); } catch (e) { console.error('more:', e); } if (window.xtLangApply) window.xtLangApply(); };
   ensureFabs();
+
+
+  /* ---------- faculty for each subject, and subject-wise attendance under the overall % ---------- */
+  var fsPrg = '', showSubs = false; window.xtShowSubs = false;
+  function facOf(code) { return db.faculty.filter(function (f) { return (f.courses || []).indexOf(code) > -1; }); }
+  window.xtFacOf = facOf;
+  function facSubjectCard() {
+    var progs = Object.keys(db.programs), list = COURSES.filter(function (c) { return !fsPrg || c.prog === fsPrg; });
+    var facs = db.faculty.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var rows = list.map(function (c) {
+      var cur = facOf(c.code), first = cur[0] ? cur[0].id : '', pool = facs.filter(function (f) { return facInProg(f, c.prog) || f.id === first; });
+      return '<tr><td><b>' + E(c.code) + '</b> <span class="small">' + E(c.name) + '</span></td><td>' + E(c.prog) + ' · Sem ' + E(c.sem) + '</td><td><select aria-label="Faculty for ' + E(c.code) + '" onchange="xtAssign(\'' + E(c.code) + '\',this.value)"><option value="">Not assigned</option>' +
+        pool.map(function (f) { return '<option value="' + E(f.id) + '"' + (f.id === first ? ' selected' : '') + '>' + E(f.name) + ' (' + E(f.id) + ')</option>'; }).join('') + '</select>' + (!pool.length ? '<div class="small">No faculty in this program yet. Add some in "Faculty by program".</div>' : '') + (cur.length > 1 ? '<div class="small">Also: ' + E(cur.slice(1).map(function (f) { return f.name; }).join(', ')) + '</div>' : '') + '</td></tr>';
+    }).join('');
+    $('#view').insertAdjacentHTML('beforeend', '<div class="card" id="xFacSub" style="margin-top:1rem"><h3>Faculty for each subject</h3><p class="small">Choose who teaches every subject. Only faculty of the same program are listed. Each subject has one faculty, and faculty can mark attendance only for their own subjects.</p>' +
+      '<div class="filters"><select aria-label="Program" onchange="xtFsPrg(this.value)"><option value="">All programs</option>' + progs.map(function (p) { return '<option' + (p === fsPrg ? ' selected' : '') + '>' + E(p) + '</option>'; }).join('') + '</select></div>' +
+      (facs.length ? '<div class="tw"><table><thead><tr><th>Subject</th><th>Program</th><th>Faculty</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="small">Add a faculty account first, then choose their subjects here.</p>') + '</div>');
+  }
+  window.xtFsPrg = function (v) { fsPrg = v; render(); };
+  window.xtAssign = function (code, id) {
+    if (!user || user.role !== 'admin') return;
+    db.faculty.forEach(function (f) { f.courses = (f.courses || []).filter(function (c) { return c !== code; }); });
+    var f = id && fac(id); if (f) f.courses.push(code);
+    save(); log('Assigned ' + code + ' to ' + (f ? f.name : 'nobody')); render(); toast(code + (f ? ' is now taught by ' + f.name + '.' : ' has no faculty now.'));
+  };
+  function facLines() {
+    document.querySelectorAll('#view .subj').forEach(function (card) {
+      if (card.querySelector('.xfaci')) return;
+      var m = /[A-Z]{2,4}\d{3}/.exec(card.textContent), h = card.querySelector('h3'); if (!m || !h) return;
+      var names = facOf(m[0]).map(function (f) { return f.name; }); if (!names.length) return;
+      h.insertAdjacentHTML('afterend', '<div class="small xfaci">Faculty: ' + E(names.join(', ')) + '</div>');
+    });
+  }
+  function subsDecorate() {
+    var bar = $('#view .filters');
+    if (bar && !$('#xSubsBtn')) bar.insertAdjacentHTML('beforeend', '<button class="btn ghost" id="xSubsBtn" type="button" onclick="xtSubsToggle()">' + (showSubs ? 'Hide subject-wise' : 'Show subject-wise') + '</button>');
+    if (!showSubs) return;
+    var tb = $('#view .tw tbody'); if (!tb) return;
+    var cols = document.querySelectorAll('#view .tw thead th').length || 8, mine = user.role === 'faculty' ? myCourses().map(function (c) { return c.code; }) : [];
+    Array.prototype.slice.call(tb.querySelectorAll('tr')).forEach(function (tr) {
+      var m = /(\d{8})/.exec(tr.textContent), st = m && db.students.find(function (s) { return s.reg === m[1]; }); if (!st) return;
+      var chips = subjFor(st).map(function (c) {
+        var s = stats(st.reg, c.code); if (!s.held) return '';
+        return '<span class="xsc ' + level(s.pct) + (mine.indexOf(c.code) > -1 ? ' mine' : '') + '" title="' + E(c.name) + '">' + E(c.code) + ' <b>' + s.pct.toFixed(0) + '%</b> <i>' + s.att + '/' + s.held + '</i></span>';
+      }).join('');
+      tr.insertAdjacentHTML('afterend', '<tr class="xsubrow"><td colspan="' + cols + '"><span class="small">Subject-wise:</span> ' + (chips || '<span class="small">No classes recorded yet.</span>') + '</td></tr>');
+    });
+  }
+  window.xtSubsToggle = function () { showSubs = !showSubs; window.xtShowSubs = showSubs; render(); };
+
+
+  /* ---------- faculty by program ---------- */
+  var fpProg = '';
+  function facProgsOf(f) {
+    var set = {}; (f.progs || []).forEach(function (p) { set[p] = 1; });
+    (f.courses || []).forEach(function (code) { var c = COURSES.find(function (x) { return x.code === code; }); if (c) set[c.prog] = 1; });
+    return Object.keys(set);
+  }
+  function facInProg(f, p) { return facProgsOf(f).indexOf(p) > -1; }
+  function facByProgCard() {
+    var progs = Object.keys(db.programs); if (!progs.length) return;
+    if (!fpProg || progs.indexOf(fpProg) < 0) fpProg = progs[0];
+    var members = db.faculty.filter(function (f) { return facInProg(f, fpProg); }), others = db.faculty.filter(function (f) { return !facInProg(f, fpProg); });
+    var rows = members.map(function (f) {
+      var subs = (f.courses || []).filter(function (code) { var c = COURSES.find(function (x) { return x.code === code; }); return c && c.prog === fpProg; });
+      var removable = (f.progs || []).indexOf(fpProg) > -1 && !subs.length;
+      return '<tr><td><b>' + E(f.name) + '</b> <span class="small">(' + E(f.id) + ')</span></td><td>' + (subs.length ? E(subs.join(', ')) : '<span class="small">No subject yet</span>') + '</td><td>' + (removable ? '<button class="link" onclick="xtFpRemove(\'' + E(f.id) + '\')">Remove from program</button>' : '') + '</td></tr>';
+    }).join('');
+    $('#view').insertAdjacentHTML('beforeend', '<div class="card" id="xFacProg" style="margin-top:1rem"><h3>Faculty by program</h3><p class="small">Choose a program to see its faculty. A faculty is in a program when you add them here, or when they teach one of its subjects.</p>' +
+      '<div class="filters"><select aria-label="Program" onchange="xtFpProg(this.value)">' + progs.map(function (p) { return '<option' + (p === fpProg ? ' selected' : '') + '>' + E(p) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="tw"><table><thead><tr><th>Faculty</th><th>Subjects in this program</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="3"><span class="small">No faculty in this program yet.</span></td></tr>') + '</tbody></table></div>' +
+      (others.length ? '<div class="xrow" style="margin-top:.8rem"><label>Add a faculty to this program<select id="xfpAdd"><option value="">Choose faculty</option>' + others.map(function (f) { return '<option value="' + E(f.id) + '">' + E(f.name) + ' (' + E(f.id) + ')</option>'; }).join('') + '</select></label><button class="btn sm" onclick="xtFpAdd()">Add to program</button></div>' : '') + '</div>');
+  }
+  window.xtFpProg = function (v) { fpProg = v; render(); };
+  window.xtFpAdd = function () {
+    var id = $('#xfpAdd') && $('#xfpAdd').value, f = id && fac(id); if (!f) { toast('Choose a faculty first.'); return; }
+    f.progs = f.progs || []; if (f.progs.indexOf(fpProg) < 0) f.progs.push(fpProg); save(); log('Added ' + f.name + ' to ' + fpProg); render(); toast(f.name + ' added to ' + fpProg + '.');
+  };
+  window.xtFpRemove = function (id) {
+    var f = fac(id); if (!f) return; f.progs = (f.progs || []).filter(function (p) { return p !== fpProg; }); save(); log('Removed ' + f.name + ' from ' + fpProg); render();
+  };
+  function facAddProgram() {   // the Add faculty form also asks for the program
+    var sub = $('#fcSub'), lab = sub && sub.closest('label'); if (!lab || $('#xfcProg')) return;
+    lab.insertAdjacentHTML('beforebegin', '<label>Program<select id="xfcProg"><option value="">Choose program</option>' + Object.keys(db.programs).map(function (p) { return '<option>' + E(p) + '</option>'; }).join('') + '</select></label>');
+  }
+  var _addFac = window.addFaculty;
+  if (typeof _addFac === 'function') window.addFaculty = function () {
+    var id = (($('#fcId') || {}).value || '').trim().toLowerCase(), pr = ($('#xfcProg') || {}).value, r = _addFac.apply(this, arguments), f = id && fac(id);
+    if (f && pr && (f.progs || []).indexOf(pr) < 0) { f.progs = (f.progs || []).concat(pr); save(); render(); }
+    return r;
+  };
+
+  /* ---------- Students tab: overall attendance of the chosen program, then subject-wise ---------- */
+  function scopeStudents() {
+    return db.students.filter(function (s) {
+      return (user.role !== 'faculty' || myCourses().some(function (c) { return inCourse(c, s); })) && (!f.prog || s.prog === f.prog) && (!f.sem || s.sem == f.sem);
+    });
+  }
+  function progOverview() {
+    var bar = $('#view .filters'); if (!bar) return;
+    var st = scopeStudents(), title = (f.prog || 'All programs') + (f.sem ? ' · Semester ' + f.sem : '');
+    if (!st.length) { bar.insertAdjacentHTML('afterend', '<div class="card" id="xProgView" style="margin:1rem 0"><h3>' + E(title) + '</h3><p class="small">No students here yet.</p></div>'); return; }
+    var att = 0, held = 0, cnt = { safe: 0, watch: 0, high: 0 }, regs = {};
+    st.forEach(function (s) { var t = stats(s.reg); att += t.att; held += t.held; cnt[level(t.pct)]++; regs[s.reg] = 1; });
+    var pct = held ? att / held * 100 : 100, lv = level(pct), body, head;
+    if (f.prog) {
+      var rows = COURSES.filter(function (c) { return c.prog === f.prog && (!f.sem || c.sem == f.sem); }).map(function (c) {
+        var rs = db.records.filter(function (r) { return r.course === c.code && regs[r.reg]; }), a = rs.filter(function (r) { return r.p; }).length;
+        return { c: c, held: rs.length, att: a, pct: rs.length ? a / rs.length * 100 : 0 };
+      }).filter(function (x) { return x.held > 0; }).sort(function (a, b) { return a.pct - b.pct; });
+      head = 'By subject'; body = barList(rows, 'xPvList');
+    } else {
+      var per = Object.keys(db.programs).map(function (p) {
+        var ss = st.filter(function (s) { return s.prog === p; }); if (!ss.length) return null;
+        var a = 0, h = 0; ss.forEach(function (s) { var t = stats(s.reg); a += t.att; h += t.held; });
+        return { c: { code: p, name: ss.length + (ss.length === 1 ? ' student' : ' students') }, pct: h ? a / h * 100 : 100 };
+      }).filter(Boolean).sort(function (a, b) { return a.pct - b.pct; });
+      head = 'By program'; body = barList(per, 'xPvList');
+    }
+    bar.insertAdjacentHTML('afterend', '<div class="card" id="xProgView" style="margin:1rem 0"><div class="xpv-head"><div><span class="lbl">Overall attendance</span><h3>' + E(title) + '</h3></div><div class="xpv-big"><b class="c-' + lv + '">' + pct.toFixed(1) + '%</b><span class="badge ' + lv + '">' + E(LABEL[lv]) + '</span></div></div>' +
+      '<p class="small">' + st.length + (st.length === 1 ? ' student' : ' students') + ' · Safe ' + cnt.safe + ' · Watch ' + cnt.watch + ' · High risk ' + cnt.high + '</p><h4 class="xpv-h">' + head + '</h4>' + body + '</div>');
+  }
 
   /* ---------- the admin does not mark attendance, faculty do: this tab keeps only timetable and leave for the admin ---------- */
   function adminEntryTrim() {
@@ -357,8 +521,27 @@
   var HI = {"Change theme": "थीम बदलें", "Switch light / dark": "लाइट / डार्क बदलें", "Student Attendance Portal": "विद्यार्थी उपस्थिति पोर्टल", "Attendance Risk Predictor reads class records, works out each student's percentage, and shows exactly how many classes they must attend to get back above the limit.": "अटेंडेंस रिस्क प्रेडिक्टर क्लास के रिकॉर्ड पढ़ता है, हर विद्यार्थी का प्रतिशत निकालता है और ठीक-ठीक बताता है कि सीमा से ऊपर लौटने के लिए कितनी क्लास करनी होंगी।", "Early risk alerts": "जोखिम की जल्द चेतावनी", "Safe, Watch or High risk for every student": "हर विद्यार्थी के लिए सुरक्षित, निगरानी या हाई रिस्क", "Bunk calculator": "बंक कैलकुलेटर", "How many classes can still be missed": "अभी कितनी क्लास छोड़ी जा सकती हैं", "Live on every phone": "हर फ़ोन पर लाइव", "Admin, faculty and students share one database": "एडमिन, शिक्षक और विद्यार्थी एक ही डेटाबेस साझा करते हैं", "Local mode: data stays on this device only.": "लोकल मोड: डेटा सिर्फ़ इसी डिवाइस पर रहता है।", "Sign in": "साइन इन", "Admin": "एडमिन", "Student": "विद्यार्थी", "Faculty": "शिक्षक", "ID": "आईडी", "Password": "पासवर्ड", "New here? Create an account": "नए हैं? खाता बनाएँ", "Forgot your password? Ask the admin to clear it, then create a new one.": "पासवर्ड भूल गए? एडमिन से इसे साफ़ करवाएँ, फिर नया बनाएँ।", "Create account": "खाता बनाएँ", "Full name": "पूरा नाम", "Registration number": "पंजीकरण संख्या", "Program": "कार्यक्रम", "Semester": "सेमेस्टर", "Email (optional)": "ईमेल (वैकल्पिक)", "WhatsApp number (optional)": "व्हाट्सऐप नंबर (वैकल्पिक)", "Email": "ईमेल", "WhatsApp number": "व्हाट्सऐप नंबर", "WhatsApp": "व्हाट्सऐप", "Email and WhatsApp are only used to send you attendance alerts. If you are already on the class list, your program and semester are taken from it.": "ईमेल और व्हाट्सऐप सिर्फ़ उपस्थिति के अलर्ट भेजने में काम आते हैं। अगर आप पहले से क्लास सूची में हैं, तो आपका कार्यक्रम और सेमेस्टर वहीं से लिया जाएगा।", "Email and WhatsApp are required. They are only used to send you attendance alerts. If you are already on the class list, your program and semester are taken from it.": "ईमेल और व्हाट्सऐप ज़रूरी हैं। ये सिर्फ़ उपस्थिति के अलर्ट भेजने में काम आते हैं। अगर आप पहले से क्लास सूची में हैं, तो आपका कार्यक्रम और सेमेस्टर वहीं से लिया जाएगा।", "Email is required.": "ईमेल ज़रूरी है।", "Enter a valid email address.": "सही ईमेल पता लिखें।", "WhatsApp number is required.": "व्हाट्सऐप नंबर ज़रूरी है।", "Enter a valid 10-digit WhatsApp number.": "सही 10 अंकों का व्हाट्सऐप नंबर लिखें।", "Login ID": "लॉगिन आईडी", "Subject codes, separated by commas": "विषय कोड, कॉमा से अलग करके", "The admin has to approve a faculty account before you can sign in.": "साइन इन से पहले एडमिन को शिक्षक खाते को मंज़ूरी देनी होगी।", "Password (at least 6 characters)": "पासवर्ड (कम से कम 6 अक्षर)", "Confirm password": "पासवर्ड दोबारा लिखें", "Back to sign in": "साइन इन पर वापस", "Set up your portal": "अपना पोर्टल सेट करें", "First time here. Create the administrator account. The admin manages students, faculty, programs and subjects.": "पहली बार आए हैं। एडमिन खाता बनाएँ। एडमिन विद्यार्थी, शिक्षक, कार्यक्रम और विषय संभालता है।", "Your name": "आपका नाम", "Add sample students and attendance (for a demo)": "नमूने के विद्यार्थी और उपस्थिति जोड़ें (डेमो के लिए)", "Create admin account": "एडमिन खाता बनाएँ", "Connecting...": "जुड़ रहे हैं...", "Loading the latest data from the server.": "सर्वर से ताज़ा डेटा लोड हो रहा है।", "Sign out": "साइन आउट", "Close": "बंद करें", "Guided tour": "गाइडेड टूर", "@Login ID or registration no.": "लॉगिन आईडी या पंजीकरण संख्या", "@8 digits": "8 अंक", "@10 digits": "10 अंक", "@e.g. CSE326, MTH101": "जैसे CSE326, MTH101", "@Main menu": "मुख्य मेनू", "@Change theme": "थीम बदलें", "@Switch light / dark": "लाइट / डार्क बदलें", "@Role": "भूमिका", "@Account type": "खाते का प्रकार", "@Search name or reg. no.": "नाम या पंजीकरण संख्या खोजें", "@Search": "खोजें", "@Program": "कार्यक्रम", "@Subject": "विषय", "@Semester": "सेमेस्टर", "@Type": "प्रकार", "@e.g. Mid-term 1": "जैसे मिड-टर्म 1", "@Name of the test": "टेस्ट का नाम", "@Maximum marks": "अधिकतम अंक", "@Date": "तारीख", "@marks": "अंक", "@e.g. B.Tech Data Science": "जैसे B.Tech Data Science", "@e.g. CSE401": "जैसे CSE401", "@Allowed distance": "अनुमत दूरी", "@CSV file": "CSV फ़ाइल", "@e.g. 34-201": "जैसे 34-201", "@Student": "विद्यार्थी", "@Students CSV": "विद्यार्थी CSV", "@Backup file": "बैकअप फ़ाइल", "@Or paste backup text here": "या बैकअप टेक्स्ट यहाँ चिपकाएँ", "@or type 1234": "या 1234 लिखें", "@4-digit class code": "4 अंकों का क्लास कोड", "@Short reason": "छोटा कारण", "@e.g. How many classes can I miss?": "जैसे: मैं कितनी क्लास छोड़ सकता हूँ?", "@Question": "सवाल", "@Parent link": "अभिभावक लिंक", "Dashboard": "डैशबोर्ड", "Students": "विद्यार्थी", "Performance": "प्रदर्शन", "Programs": "कार्यक्रम", "Add attendance": "उपस्थिति जोड़ें", "Alerts": "अलर्ट", "Settings": "सेटिंग्स", "Account": "खाता", "My attendance": "मेरी उपस्थिति", "My performance": "मेरा प्रदर्शन", "Attendance overview for every program": "हर कार्यक्रम की उपस्थिति का सार", "Needs attention": "ध्यान चाहिए", "Review high risk students": "हाई रिस्क विद्यार्थियों को देखें", "Average attendance": "औसत उपस्थिति", "Safe": "सुरक्षित", "On watch": "निगरानी में", "High risk": "हाई रिस्क", "Watch": "निगरानी", "Daily attendance trend": "दैनिक उपस्थिति का रुझान", "Risk split": "जोखिम का बँटवारा", "Open": "खोलें", "Average attendance by program": "कार्यक्रम के अनुसार औसत उपस्थिति", "Forecast: likely short by semester end": "पूर्वानुमान: सेमेस्टर के अंत तक कम रह सकती है", "Sudden drop": "अचानक गिरावट", "3 missed in a row": "लगातार 3 छोड़ीं", "Subject-wise attendance": "विषय के अनुसार उपस्थिति", "Weekly trend": "साप्ताहिक रुझान", "Weekly summary": "साप्ताहिक सार", "Show all subjects": "सभी विषय दिखाएँ", "Show fewer": "कम दिखाएँ", "No attendance recorded yet.": "अभी कोई उपस्थिति दर्ज नहीं है।", "Nothing to summarise yet.": "अभी सार बनाने लायक कुछ नहीं।", "Search, sort and filter. Open a student to see history and a what-if forecast. Admins can add, edit and remove students here.": "खोजें, क्रम बदलें और फ़िल्टर करें। इतिहास और 'अगर ऐसा हुआ तो' पूर्वानुमान देखने के लिए किसी विद्यार्थी को खोलें। एडमिन यहाँ विद्यार्थी जोड़, बदल और हटा सकते हैं।", "All": "सभी", "All programs": "सभी कार्यक्रम", "All courses": "सभी विषय", "All semesters": "सभी सेमेस्टर", "Semester 1": "सेमेस्टर 1", "Semester 2": "सेमेस्टर 2", "+ Add student": "+ विद्यार्थी जोड़ें", "Export CSV": "CSV निकालें", "Print report": "रिपोर्ट प्रिंट करें", "Attended": "उपस्थित", "Trend": "रुझान", "Risk": "जोखिम", "Improving": "सुधर रही", "Declining": "गिर रही", "Steady": "स्थिर", "History": "इतिहास", "Edit": "बदलें", "Remove": "हटाएँ", "Marks, assignments and attendance together. These are estimates to help with support, not guaranteed results.": "अंक, असाइनमेंट और उपस्थिति एक साथ। ये मदद के लिए अनुमान हैं, पक्का नतीजा नहीं।", "Enter marks": "अंक भरें", "Test or exam": "टेस्ट या परीक्षा", "Assignment": "असाइनमेंट", "Save marks": "अंक सहेजें", "Class performance": "कक्षा का प्रदर्शन", "Students who need attention come first.": "जिन्हें ध्यान चाहिए वे सबसे पहले।", "Download CSV report": "CSV रिपोर्ट डाउनलोड करें", "Attendance": "उपस्थिति", "Tests": "टेस्ट", "Assignments": "असाइनमेंट", "Score": "स्कोर", "Status": "स्थिति", "Details": "विवरण", "On track": "ठीक चल रहा", "At risk": "जोखिम में", "How the score is worked out": "स्कोर कैसे निकलता है", "Score = 40% attendance + 40% tests + 20% assignments. A part with no data yet is left out and the rest is scaled up. On track is 65 or more, needs attention is 50 to 64, at risk is below 50. It is an estimate from the data entered, not a guarantee of results. All data here is sample data.": "स्कोर = 40% उपस्थिति + 40% टेस्ट + 20% असाइनमेंट। जिस हिस्से का डेटा अभी नहीं है उसे छोड़कर बाकी को बढ़ा लिया जाता है। 65 या अधिक: ठीक चल रहा, 50 से 64: ध्यान चाहिए, 50 से कम: जोखिम में। यह भरे गए डेटा से अनुमान है, नतीजे की गारंटी नहीं। यहाँ का सारा डेटा नमूने का है।", "Programs and subjects": "कार्यक्रम और विषय", "Every program with its semester-wise subjects.": "हर कार्यक्रम और उसके सेमेस्टर के अनुसार विषय।", "remove": "हटाएँ", "Add a program": "कार्यक्रम जोड़ें", "Program name": "कार्यक्रम का नाम", "Add program": "कार्यक्रम जोड़ें", "Add a subject": "विषय जोड़ें", "Subject code": "विषय कोड", "Subject name": "विषय का नाम", "Add subject": "विषय जोड़ें", "Approve requests and manage faculty accounts.": "अनुरोध मंज़ूर करें और शिक्षक खाते संभालें।", "Name": "नाम", "Subjects": "विषय", "No faculty yet.": "अभी कोई शिक्षक नहीं।", "Add faculty": "शिक्षक जोड़ें", "Faculty sign in with the Faculty option. They can only mark attendance and see students for their own subjects.": "शिक्षक \"शिक्षक\" विकल्प से साइन इन करते हैं। वे सिर्फ़ अपने विषयों की उपस्थिति लगा सकते हैं और विद्यार्थी देख सकते हैं।", "Mark one class at a time, or import many rows from a CSV file.": "एक-एक क्लास की उपस्थिति लगाएँ, या CSV फ़ाइल से कई पंक्तियाँ इम्पोर्ट करें।", "Live class code": "लाइव क्लास कोड", "Start a code for one subject while you are in the class and keep this screen open. The code changes every 30 seconds, so a copied code stops working almost at once. With the location check on, only students inside the class area can mark themselves present. You see who joined, when and how far away, and can mark extra names absent. Then close the class to mark everyone else absent.": "क्लास में रहते हुए एक विषय का कोड शुरू करें और यह स्क्रीन खुली रखें। कोड हर 30 सेकंड में बदलता है, इसलिए कॉपी किया हुआ कोड लगभग तुरंत बेकार हो जाता है। लोकेशन जाँच चालू हो तो सिर्फ़ क्लास के इलाके में मौजूद विद्यार्थी खुद को उपस्थित कर सकते हैं। आप देखते हैं कि कौन, कब और कितनी दूर से जुड़ा, और ज़्यादा नाम होने पर उन्हें अनुपस्थित कर सकते हैं। फिर बाकी सबको अनुपस्थित करने के लिए क्लास बंद करें।", "Start code (open 10 minutes)": "कोड शुरू करें (10 मिनट खुला)", "Only students inside the class area": "सिर्फ़ क्लास के इलाके के अंदर के विद्यार्थी", "Radius": "दायरा", "50 m": "50 मी", "100 m": "100 मी", "200 m": "200 मी", "No code running. Pick a subject and start one. Students enter it (or scan the QR) on their own phone.": "कोई कोड नहीं चल रहा। विषय चुनकर शुरू करें। विद्यार्थी अपने फ़ोन पर इसे डालते हैं (या QR स्कैन करते हैं)।", "Close and mark the rest absent": "बंद करें और बाकी को अनुपस्थित करें", "Stop code": "कोड रोकें", "Mark absent": "अनुपस्थित करें", "Joined at": "कब जुड़े", "Distance": "दूरी", "same phone": "वही फ़ोन", "Count the people in the room. If this list is longer, mark the extra names absent.": "कमरे में लोग गिनें। अगर यह सूची लंबी है तो ज़्यादा नाम अनुपस्थित कर दें।", "Nobody has joined yet.": "अभी कोई नहीं जुड़ा।", "Leave requests": "छुट्टी के अनुरोध", "No pending leave requests.": "कोई अनुरोध बाकी नहीं।", "Approve": "मंज़ूर करें", "Reject": "अस्वीकार करें", "Mark a class": "क्लास की उपस्थिति लगाएँ", "Present": "उपस्थित", "Absent": "अनुपस्थित", "Medical leave": "मेडिकल छुट्टी", "Duty leave": "ड्यूटी छुट्टी", "Medical and duty leave count as present.": "मेडिकल और ड्यूटी छुट्टी उपस्थिति गिनी जाती है।", "Save attendance": "उपस्थिति सहेजें", "Import from CSV": "CSV से इम्पोर्ट करें", "One row per student per class:": "हर विद्यार्थी की हर क्लास के लिए एक पंक्ति:", ". Example:": "। उदाहरण:", ". Status is P, A, ML or DL.": "। स्थिति P, A, ML या DL होती है।", "Class timetable": "क्लास टाइमटेबल", "Add the weekly slots for each subject. Students then see their classes for today and can add them to their phone calendar.": "हर विषय के साप्ताहिक स्लॉट जोड़ें। फिर विद्यार्थी आज की क्लास देखते हैं और उन्हें फ़ोन के कैलेंडर में जोड़ सकते हैं।", "No slots yet for this subject.": "इस विषय के लिए अभी कोई स्लॉट नहीं।", "Day": "दिन", "Mon": "सोम", "Tue": "मंगल", "Wed": "बुध", "Thu": "गुरु", "Fri": "शुक्र", "Sat": "शनि", "Sun": "रवि", "From": "से", "To": "तक", "Room": "कमरा", "Add slot": "स्लॉट जोड़ें", "Sudden drop (3 missed in a row)": "अचानक गिरावट (लगातार 3 छोड़ीं)", "Printable shortage notice": "प्रिंट करने लायक कमी का नोटिस", "Print notice": "नोटिस प्रिंट करें", "Students below the limit, with a ready message to send.": "सीमा से नीचे के विद्यार्थी, भेजने के लिए तैयार संदेश के साथ।", "Copy message": "संदेश कॉपी करें", "Mark as notified": "सूचित किया, चिह्नित करें", "Attendance limit, bulk import, backup and server. Add, edit or remove students in the Students tab.": "उपस्थिति सीमा, थोक इम्पोर्ट, बैकअप और सर्वर। विद्यार्थी जोड़ने, बदलने या हटाने के लिए विद्यार्थी टैब खोलें।", "Attendance limit": "उपस्थिति सीमा", "Minimum attendance (%)": "न्यूनतम उपस्थिति (%)", "Clear a student's password": "विद्यार्थी का पासवर्ड साफ़ करें", "Clear password": "पासवर्ड साफ़ करें", "Server": "सर्वर", "No server is set up, so data stays in this browser only. To share data between phones, paste your Firebase Realtime Database URL into the server-url line at the top of index.html.": "कोई सर्वर सेट नहीं है, इसलिए डेटा सिर्फ़ इसी ब्राउज़र में रहता है। फ़ोनों के बीच डेटा साझा करने के लिए index.html के ऊपर server-url वाली लाइन में अपना Firebase Realtime Database URL चिपकाएँ।", "Semester length": "सेमेस्टर की लंबाई", "Planned classes per subject this semester": "इस सेमेस्टर में हर विषय की तय क्लास", "Import students from CSV": "CSV से विद्यार्थी इम्पोर्ट करें", "Columns: name,reg,program,semester,email,whatsapp (the last two are optional). Example: Asha Roy,12615999,BCA,1,asha@example.com,9876543210. Registration numbers have 8 digits.": "कॉलम: name,reg,program,semester,email,whatsapp (आख़िरी दो वैकल्पिक हैं)। उदाहरण: Asha Roy,12615999,BCA,1,asha@example.com,9876543210। पंजीकरण संख्या 8 अंकों की होती है।", "Add sample students and attendance": "नमूने के विद्यार्थी और उपस्थिति जोड़ें", "Backup and restore": "बैकअप और रिस्टोर", "Download backup": "बैकअप डाउनलोड करें", "Copy backup text": "बैकअप टेक्स्ट कॉपी करें", "Restore from pasted text": "चिपकाए टेक्स्ट से रिस्टोर करें", "Danger zone": "ख़तरे का क्षेत्र", "Reset deletes all students, faculty, attendance and accounts, for every phone. It cannot be undone.": "रीसेट हर फ़ोन के लिए सभी विद्यार्थी, शिक्षक, उपस्थिति और खाते मिटा देता है। इसे वापस नहीं किया जा सकता।", "Reset portal (delete everything)": "पोर्टल रीसेट करें (सब कुछ मिटाएँ)", "Activity log": "गतिविधि लॉग", "Nothing recorded yet.": "अभी कुछ दर्ज नहीं हुआ।", "When": "कब", "Who": "किसने", "Action": "क्रिया", "Your sign-in details.": "आपके साइन-इन की जानकारी।", "Profile": "प्रोफ़ाइल", "Your name (shown in the sidebar)": "आपका नाम (साइडबार में दिखता है)", "Login ID (what you type on the sign-in page)": "लॉगिन आईडी (जो आप साइन-इन पेज पर लिखते हैं)", "Login ID: 3 to 20 letters, numbers, dot, dash or underscore. Remember it, because you need it to sign in.": "लॉगिन आईडी: 3 से 20 अक्षर, अंक, बिंदु, डैश या अंडरस्कोर। इसे याद रखें, साइन इन के लिए चाहिए।", "Save profile": "प्रोफ़ाइल सहेजें", "Change password": "पासवर्ड बदलें", "Current password": "मौजूदा पासवर्ड", "New password (at least 6 characters)": "नया पासवर्ड (कम से कम 6 अक्षर)", "Confirm new password": "नया पासवर्ड दोबारा लिखें", "Update password": "पासवर्ड अपडेट करें", "Overall attendance": "कुल उपस्थिति", "Day by day": "दिन-ब-दिन", "Each square is one day. Green: all classes attended. Amber: some missed. Red: all missed. Hover for details.": "हर चौकोर एक दिन है। हरा: सारी क्लास कीं। पीला: कुछ छूटीं। लाल: सब छूटीं। ब्योरे के लिए ऊपर माउस ले जाएँ।", "Recent classes": "हाल की क्लास", "Date": "तारीख", "Course": "विषय", "More tools": "और टूल", "Forecast to semester end": "सेमेस्टर के अंत तक पूर्वानुमान", "My goal": "मेरा लक्ष्य", "Target %": "लक्ष्य %", "Calculate": "निकालें", "Join a live class": "लाइव क्लास में जुड़ें", "Scan QR": "QR स्कैन करें", "Mark me present": "मुझे उपस्थित करें", "Apply for leave": "छुट्टी के लिए आवेदन", "Type": "प्रकार", "Reason": "कारण", "Send request": "अनुरोध भेजें", "No requests yet. Approved leave is filled in automatically when the teacher marks that day.": "अभी कोई अनुरोध नहीं। मंज़ूर छुट्टी उस दिन अपने आप भर जाती है जब शिक्षक उपस्थिति लगाते हैं।", "Ask about my attendance": "अपनी उपस्थिति के बारे में पूछें", "Hi! Ask me how many classes you can miss, or what you need to attend.": "नमस्ते! पूछें कि आप कितनी क्लास छोड़ सकते हैं, या कितनी करनी ज़रूरी हैं।", "Ask": "पूछें", "Answers come from your own numbers using fixed rules, not from an AI model.": "जवाब आपके अपने आँकड़ों से तय नियमों के अनुसार आते हैं, किसी AI मॉडल से नहीं।", "More for you": "आपके लिए और", "Today's classes": "आज की क्लास", "Your teachers have not added a timetable yet.": "आपके शिक्षकों ने अभी टाइमटेबल नहीं जोड़ा है।", "Add timetable to my calendar": "टाइमटेबल मेरे कैलेंडर में जोड़ें", "Now": "अभी", "Later": "बाद में", "Done": "हो गई", "Streaks and badges": "स्ट्रीक और बैज", "classes in a row now": "क्लास लगातार, अभी", "best streak": "सबसे अच्छी स्ट्रीक", "badges": "बैज", "Hover or tap a badge to see how to earn it.": "बैज कैसे मिलता है, देखने के लिए उस पर माउस ले जाएँ या टैप करें।", "My week": "मेरा हफ़्ता", "Parent link": "अभिभावक लिंक", "Give your parents a private link where they can see your attendance, but cannot change anything. Anyone with the link can see it, and you can switch it off at any time.": "अपने अभिभावकों को एक निजी लिंक दें जहाँ वे आपकी उपस्थिति देख सकें, पर कुछ बदल नहीं सकें। लिंक वाला कोई भी इसे देख सकता है, और आप इसे कभी भी बंद कर सकते हैं।", "Create parent link": "अभिभावक लिंक बनाएँ", "Share this link with your parents. It is read only.": "यह लिंक अपने अभिभावकों को भेजें। इसमें सिर्फ़ देखा जा सकता है।", "Copy": "कॉपी करें", "Share on WhatsApp": "व्हाट्सऐप पर भेजें", "Stop sharing": "साझा करना बंद करें", "Attendance, tests and assignments together. An estimate to help you plan, not a guaranteed result.": "उपस्थिति, टेस्ट और असाइनमेंट एक साथ। योजना बनाने में मदद के लिए अनुमान, पक्का नतीजा नहीं।", "Performance score": "प्रदर्शन स्कोर", "Subjects to focus on": "जिन विषयों पर ध्यान दें", "No subject needs urgent attention right now.": "अभी किसी विषय पर तुरंत ध्यान देने की ज़रूरत नहीं।", "Test trend:": "टेस्ट का रुझान:", "The latest test is lower than your earlier ones. Go through its mistakes.": "सबसे ताज़ा टेस्ट पिछले टेस्टों से कम है। उसकी गलतियाँ देख लें।", "Doing well here. Keep the same routine.": "यहाँ अच्छा चल रहा है। यही दिनचर्या रखें।", "On a roll": "लय में", "Hot streak": "जोरदार स्ट्रीक", "Unstoppable": "अजेय", "Perfect week": "परफ़ेक्ट हफ़्ता", "Safe zone": "सुरक्षित क्षेत्र", "Goal reached": "लक्ष्य पूरा", "Full house": "फुल हाउस", "5 classes in a row": "लगातार 5 क्लास", "10 classes in a row": "लगातार 10 क्लास", "20 classes in a row": "लगातार 20 क्लास", "Attend every class in a week (3 or more)": "हफ़्ते की हर क्लास करें (3 या अधिक)", "Attendance trending up": "उपस्थिति बढ़ रही है", "100% with 10 or more classes": "10 या अधिक क्लास में 100%", "WhatsApp: not saved": "व्हाट्सऐप: सहेजा नहीं", "Email: not saved": "ईमेल: सहेजा नहीं"};
 
   HI['Timetable and leave'] = 'टाइमटेबल और छुट्टी'; HI['Approve leave requests and set the class timetable. Faculty mark the attendance.'] = 'छुट्टी के अनुरोध मंज़ूर करें और क्लास टाइमटेबल सेट करें। उपस्थिति शिक्षक लगाते हैं।';
+  HI['Faculty for each subject'] = 'हर विषय के लिए शिक्षक'; HI['Choose who teaches every subject. Each subject has one faculty, and faculty can mark attendance only for their own subjects.'] = 'चुनें कि हर विषय कौन पढ़ाता है। हर विषय का एक शिक्षक होता है, और शिक्षक सिर्फ़ अपने विषयों की उपस्थिति लगा सकते हैं।';
+  HI['Not assigned'] = 'तय नहीं'; HI['Subject'] = 'विषय'; HI['Add a faculty account first, then choose their subjects here.'] = 'पहले शिक्षक खाता जोड़ें, फिर यहाँ उनके विषय चुनें।';
+  HI['Show subject-wise'] = 'विषय-वार दिखाएँ'; HI['Hide subject-wise'] = 'विषय-वार छिपाएँ'; HI['Subject-wise:'] = 'विषय-वार:'; HI['No classes recorded yet.'] = 'अभी कोई क्लास दर्ज नहीं।';
+  HI['Faculty by program'] = 'कार्यक्रम के अनुसार शिक्षक'; HI['Choose a program to see its faculty. A faculty is in a program when you add them here, or when they teach one of its subjects.'] = 'किसी कार्यक्रम के शिक्षक देखने के लिए उसे चुनें। शिक्षक तब कार्यक्रम में माना जाता है जब आप उसे यहाँ जोड़ें, या वह उसका कोई विषय पढ़ाता हो।';
+  HI['Faculty'] = 'शिक्षक'; HI['Subjects in this program'] = 'इस कार्यक्रम के विषय'; HI['No subject yet'] = 'अभी कोई विषय नहीं'; HI['Remove from program'] = 'कार्यक्रम से हटाएँ'; HI['No faculty in this program yet.'] = 'इस कार्यक्रम में अभी कोई शिक्षक नहीं।';
+  HI['Add a faculty to this program'] = 'इस कार्यक्रम में शिक्षक जोड़ें'; HI['Choose faculty'] = 'शिक्षक चुनें'; HI['Add to program'] = 'कार्यक्रम में जोड़ें'; HI['Choose program'] = 'कार्यक्रम चुनें';
+  HI["Choose who teaches every subject. Only faculty of the same program are listed. Each subject has one faculty, and faculty can mark attendance only for their own subjects."] = 'चुनें कि हर विषय कौन पढ़ाता है। सिर्फ़ उसी विषय के कार्यक्रम के शिक्षक दिखते हैं। हर विषय का एक शिक्षक होता है, और शिक्षक सिर्फ़ अपने विषयों की उपस्थिति लगा सकते हैं।';
+  HI['By subject'] = 'विषय के अनुसार'; HI['By program'] = 'कार्यक्रम के अनुसार'; HI['No students here yet.'] = 'यहाँ अभी कोई विद्यार्थी नहीं।'; HI['All programs'] = 'सभी कार्यक्रम';
+  HI['No clash at this time.'] = 'इस समय कोई टकराव नहीं।';
   HI['@Show password'] = 'पासवर्ड दिखाएँ'; HI['@Hide password'] = 'पासवर्ड छिपाएँ';
   var RX = [
+    [/^Room (.+) is occupied by (\S+) \((\w+) (\d\d:\d\d) to (\d\d:\d\d)\)\.$/, function (m) { return 'कमरा ' + m[1] + ' पहले से ' + m[2] + ' के पास है (' + (HI[m[3]] || m[3]) + ' ' + m[4] + ' से ' + m[5] + ')।'; }],
+    [/^Room (.+) is free at this time\.$/, function (m) { return 'कमरा ' + m[1] + ' इस समय खाली है।'; }],
+    [/^(\S+) already has a class at this time \((\w+) (\d\d:\d\d) to (\d\d:\d\d)\)\.$/, function (m) { return m[1] + ' की इस समय पहले से क्लास है (' + (HI[m[2]] || m[2]) + ' ' + m[3] + ' से ' + m[4] + ')।'; }],
+    [/^(.+) already teaches (\S+) at this time \((\w+) (\d\d:\d\d) to (\d\d:\d\d)\)\.$/, function (m) { return m[1] + ' इस समय पहले से ' + m[2] + ' पढ़ा रहे हैं (' + (HI[m[3]] || m[3]) + ' ' + m[4] + ' से ' + m[5] + ')।'; }],
+    [/^(.+) · Semester (\d+)$/, function (m) { return (HI[m[1]] || m[1]) + ' · सेमेस्टर ' + m[2]; }],
+    [/^([\d.]+)% overall attendance \((\d+) of (\d+) classes\)$/, function (m) { return 'कुल उपस्थिति ' + m[1] + '% (' + m[3] + ' में से ' + m[2] + ' क्लास)'; }],
+    [/^(\d+) students? · Safe (\d+) · Watch (\d+) · High risk (\d+)$/, function (m) { return m[1] + ' विद्यार्थी · सुरक्षित ' + m[2] + ' · निगरानी ' + m[3] + ' · हाई रिस्क ' + m[4]; }],
+    [/^(\d+) students?$/, function (m) { return m[1] + ' विद्यार्थी'; }],
+    [/^Faculty: (.+)$/, function (m) { return 'शिक्षक: ' + m[1]; }],
+    [/^Also: (.+)$/, function (m) { return 'साथ में: ' + m[1]; }],
     [/^WhatsApp: (.+)$/, function (m) { return 'व्हाट्सऐप: ' + (m[1] === 'not saved' ? 'सहेजा नहीं' : m[1]); }],
     [/^Email: (.+)$/, function (m) { return 'ईमेल: ' + (m[1] === 'not saved' ? 'सहेजा नहीं' : m[1]); }],
     [/^(\d+) students are at high risk$/, function (m) { return m[1] + ' विद्यार्थी हाई रिस्क पर हैं'; }],
