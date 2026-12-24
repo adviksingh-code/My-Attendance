@@ -2,7 +2,7 @@
 
 A web portal that catches low attendance **early**, while there is still time to fix it. It reads class records, works out every student's percentage, and shows exactly how many classes they must attend to get back above the limit. Admin, faculty and students all work on the same live data.
 
-Built for **Hack-Nova 2026** by **Advik Singh Parmar**, B.Tech CSE, Lovely Professional University.
+Built for  by **Advik Singh Parmar**, B.Tech CSE, Lovely Professional University.
 
 **Live demo:** https://adviksingh-code.github.io/My-Attendance/
 
